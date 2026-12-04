@@ -88,6 +88,13 @@ class _DeveloperScreenState extends State<DeveloperScreen> {
   /// sleeve behaves.
   HapticMotor _motor = HapticMotor.asUsual;
 
+  /// v6 firmware plays every cue on both motors and cannot route one, so a
+  /// motor picked before that was known is not sent.
+  HapticMotor get _effectiveMotor =>
+      widget.state.hapticRoutingSupported == false
+          ? HapticMotor.asUsual
+          : _motor;
+
   /// Which kinds of printed line the log shows. All of them by default: the
   /// point of a log is that nothing is hidden until you ask.
   final Set<SleeveMessageKind> _hidden = {};
@@ -170,12 +177,14 @@ class _DeveloperScreenState extends State<DeveloperScreen> {
                 upperOk: widget.state.hapticUpperOk,
                 forearmOk: widget.state.hapticForearmOk,
                 muxMissing: widget.state.hapticMuxMissing,
+                routingSupported: widget.state.hapticRoutingSupported,
                 onPlay: (n) {
-                  final cmd = 'h$n${_motor.suffix}';
-                  return _send(cmd,
+                  final motor = _effectiveMotor;
+                  final cmd = 'h$n${motor.suffix}';
+                  _send(cmd,
                       note: 'Playing $cmd: ${sleeveHaptics[n - 1].$2}'
-                          '${_motor == HapticMotor.asUsual ? '' : ' on the '
-                              '${_motor.label.toLowerCase()} motor'}.');
+                          '${motor == HapticMotor.asUsual ? '' : ' on the '
+                              '${motor.label.toLowerCase()} motor'}.');
                 },
                 onBlind: () async {
                   await _send('hx',
@@ -191,7 +200,7 @@ class _DeveloperScreenState extends State<DeveloperScreen> {
                 onCheckMotors: () => _send('hm',
                     note: 'Asked which motors answered.'),
                 onAll: () async {
-                  final suffix = _motor.suffix;
+                  final suffix = _effectiveMotor.suffix;
                   for (final (n, name, _) in sleeveHaptics) {
                     if (!mounted) return;
                     setState(() => _message = 'h$n$suffix: $name');
@@ -538,6 +547,7 @@ class _HapticCard extends StatelessWidget {
     required this.upperOk,
     required this.forearmOk,
     required this.muxMissing,
+    required this.routingSupported,
     required this.onPlay,
     required this.onBlind,
     required this.onReveal,
@@ -557,6 +567,9 @@ class _HapticCard extends StatelessWidget {
   /// Only meaningful on the PCB build, where both motors are behind a
   /// TCA9543A I2C switch. Null means the sleeve has not said.
   final bool? muxMissing;
+
+  /// False on v6, which plays every cue on both motors. Null until known.
+  final bool? routingSupported;
   final ValueChanged<int> onPlay;
   final VoidCallback onBlind;
   final VoidCallback onReveal;
@@ -575,7 +588,16 @@ class _HapticCard extends StatelessWidget {
         RehabColors.bad,
       );
     }
-    if (upperOk == null && forearmOk == null) return null;
+    if (upperOk == null && forearmOk == null) {
+      if (routingSupported == false) {
+        return (
+          'This firmware (v6) has no motor report. Play h1 and feel for both '
+          'motors; the boot log also says whether driver #2 was found.',
+          RehabColors.warn,
+        );
+      }
+      return null;
+    }
     final u = upperOk ?? false;
     final f = forearmOk ?? false;
     if (channels == 1) {
@@ -625,13 +647,19 @@ class _HapticCard extends StatelessWidget {
                 ChoiceChip(
                   label: Text(m.label),
                   selected: motor == m,
-                  onSelected: enabled ? (_) => onMotor(m) : null,
+                  onSelected: enabled && routingSupported != false
+                      ? (_) => onMotor(m)
+                      : null,
                 ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            motor == HapticMotor.asUsual
+            routingSupported == false
+                ? 'v6 firmware plays every cue on both motors, so the motor '
+                    'picker is off. Per-motor routing is in the firmware-s3 '
+                    'build.'
+                : motor == HapticMotor.asUsual
                 ? 'Each cue on the motor it normally uses: everything on both, '
                     'except the guided-pace beat, which plays on the forearm.'
                 : 'Every cue forced onto the ${motor.label.toLowerCase()} '
@@ -1002,6 +1030,8 @@ class _MessageLogCard extends StatelessWidget {
         SleeveMessageKind.pause => 'Pause',
         SleeveMessageKind.target => 'Target',
         SleeveMessageKind.emgTest => 'EMG test',
+        SleeveMessageKind.haptics => 'Haptics',
+        SleeveMessageKind.busMap => 'Wiring',
       };
 
   @override

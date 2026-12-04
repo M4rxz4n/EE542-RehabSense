@@ -12,7 +12,6 @@ library;
 
 // FontFeature lives in dart:ui. Whether Flutter re-exports it has varied, so
 // it is named explicitly rather than relied on coming through material.dart.
-import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 

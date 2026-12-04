@@ -23,3 +23,5 @@ analyzer:
     - android/**
     - ios/**
     - build/**
+    - web/**
+    - windows/**

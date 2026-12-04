@@ -425,7 +425,7 @@ class _PrescriptionCard extends StatelessWidget {
           if (s.sleeveParams?.muscleOnPercent != null)
             _row(
               'Muscle counts as working',
-              'above ${s.sleeveParams!.muscleOnPercent!.round()}%',
+              'above ${s.sleeveParams!.muscleOnPercent.round()}%',
               '${(s.agonistEnvelope * 100).round()}% now',
               s.liveFeature.value?.activationOn ?? false,
             ),

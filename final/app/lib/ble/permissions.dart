@@ -20,6 +20,8 @@ library;
 
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:permission_handler/permission_handler.dart';
 
 enum BleReadiness {
@@ -39,6 +41,10 @@ class BlePermissions {
   /// Returns what to tell the user, not a bare bool, because the three
   /// failures need three different pieces of advice.
   static Future<BleReadiness> ensure() async {
+    // In Chrome or Edge, Web Bluetooth asks through its own device chooser
+    // when the scan starts. dart:io's Platform throws on the web, so this
+    // check has to come first.
+    if (kIsWeb) return BleReadiness.ready;
     if (!Platform.isAndroid && !Platform.isIOS) return BleReadiness.unsupported;
 
     // iOS prompts itself on first use, driven by Info.plist.

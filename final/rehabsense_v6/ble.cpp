@@ -51,10 +51,13 @@ class ServerCB : public NimBLEServerCallbacks {
  public:
   void onConnect(NimBLEServer *s, NimBLEConnInfo &info) override {
     connected = true;
+    Serial.printf("# BLE: connected %s, MTU %u\n",
+                  info.getAddress().toString().c_str(), (unsigned)info.getMTU());
     s->updateConnParams(info.getConnHandle(), 12, 24, 0, 400);   // 15-30 ms interval, 4 s timeout
   }
   void onDisconnect(NimBLEServer *s, NimBLEConnInfo &info, int reason) override {
     connected = false;                       // counting and haptics carry on
+    Serial.printf("# BLE: disconnected, reason 0x%02X\n", reason);
     subRaw = subEvents = subText = false;
     NimBLEDevice::startAdvertising();        // so the app or viewer can reconnect
   }
@@ -98,6 +101,12 @@ class SubscribeCB : public NimBLECharacteristicCallbacks {
     if (c == chRaw) subRaw = on;
     else if (c == chEvents) subEvents = on;
     else if (c == chText) subText = on;
+    // Serial only (not Log): this runs on the Bluetooth task, and Log also
+    // feeds the 000A queue the main loop drains. If an app reports a
+    // subscribe timeout and this line never appears, the request never
+    // reached the sleeve.
+    Serial.printf("# BLE: client %s %s\n", on ? "subscribed to" : "unsubscribed from",
+                  c->getUUID().toString().c_str());
   }
 };
 

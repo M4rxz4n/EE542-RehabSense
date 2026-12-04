@@ -26,7 +26,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../protocol/enums.dart';
 import '../session/rep_log.dart';
 import '../session/session_record.dart';
 import '../session/session_state.dart';

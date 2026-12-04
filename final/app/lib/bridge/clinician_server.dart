@@ -66,6 +66,12 @@ class ClinicianServer {
   /// than guessing.
   List<String> addresses = [];
 
+  /// The first of [addresses], for a screen with room for one.
+  String? get url => addresses.isEmpty ? null : addresses.first;
+
+  /// Same as [viewerCount]; the name the Developer tab uses.
+  int get clientCount => viewerCount;
+
   final _changed = StreamController<void>.broadcast();
   Stream<void> get changes => _changed.stream;
 

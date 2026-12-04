@@ -46,7 +46,6 @@ library;
 
 import 'dart:async';
 import 'dart:collection';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -385,6 +384,15 @@ class SessionState extends ChangeNotifier {
   /// `I2C` or `SPI` — which wiring this firmware was built for. The quickest
   /// way to catch a sleeve flashed for the other one.
   String? imuBus;
+
+  /// The firmware's name for itself from the boot banner (`v6`), when the app
+  /// was connected early enough to see it. Null otherwise.
+  String? firmwareVersion;
+
+  /// Whether the firmware can play a cue on one chosen motor. v6 cannot: it
+  /// plays every cue on both motors, ignores the `u`/`f`/`b` suffix and the
+  /// motor byte, and has no `hm` report. Null until the sleeve has said.
+  bool? hapticRoutingSupported;
 
   /// The calibration prompt currently in front of the patient, if any.
   String? calibrationPrompt;
@@ -826,12 +834,39 @@ class SessionState extends ChangeNotifier {
 
   // ── Printed lines ──────────────────────────────────────────────────────
 
+  static final _bannerVersion = RegExp(r'RehabSense\s+(v\d+)\b');
+
+  /// v6 reports its motors differently from the firmware-s3 build: a pair of
+  /// boot lines instead of `# HAPTIC`, and "Unknown command" for `hm`. Read
+  /// both shapes so the Developer tab says something true on either.
+  void _noteFirmwareShape(String t) {
+    final v = _bannerVersion.firstMatch(t);
+    if (v != null && t.trimLeft().startsWith('#')) {
+      firmwareVersion = v.group(1);
+      if (firmwareVersion == 'v6') hapticRoutingSupported = false;
+    }
+    if (t.contains('Haptic driver #2 found')) {
+      hapticChannels = 2;
+      hapticUpperOk = true;
+      hapticForearmOk = true;
+      hapticRoutingSupported = false;
+    } else if (t.contains('Haptic driver #2 NOT found')) {
+      hapticChannels = 2;
+      hapticUpperOk = true;
+      hapticForearmOk = false;
+      hapticRoutingSupported = false;
+    }
+    if (t.contains('Unknown command "hm"')) hapticRoutingSupported = false;
+    if (t.contains('# HAPTIC')) hapticRoutingSupported = true;
+  }
+
   void _onMessage(SleeveMessage m) {
     messages.add(m);
     while (messages.length > messageCapacity) {
       messages.removeAt(0);
     }
     messageRevision.value++;
+    _noteFirmwareShape(m.raw);
 
     switch (m.kind) {
       case SleeveMessageKind.params:
@@ -953,7 +988,7 @@ class SessionState extends ChangeNotifier {
           hapticMuxAddr = muxAt;
           hapticMuxMissing = false;        // it answered, just not where expected
         }
-        hapticReport = m.text;
+        hapticReport = m.raw;
 
       case SleeveMessageKind.busMap:
         // The boot banner's wiring. "Flashed for the wrong wiring" is the

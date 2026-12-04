@@ -6,6 +6,20 @@ Dart codebase for iOS and Android.
 It talks to `../firmware-s3/` — the shipping Arduino firmware for the ESP32-S3
 / XIAO. Build and wiring for that are in `../firmware-s3/README.md`.
 
+**Firmware v6** (`../rehabsense_v6/`, the all-I2C DevKitC breadboard build)
+speaks the same BLE protocol, so everything works against it. Two differences
+the Developer tab knows about: v6 plays every haptic cue on both motors (the
+motor picker is switched off) and has no `hm` motor report.
+
+### On a Windows laptop
+
+Double-click `run_web.bat`. It enables web support, runs `flutter analyze`
+and `flutter test` (logs in `build/devlogs/`), then opens the app in Chrome
+(Edge if Chrome is missing). Use **Start demo mode** to see every tab without
+a sleeve; in the console window `r` hot-reloads after an edit. Saving
+sessions to Progress does not work in a browser (no documents folder); it
+does on the phone.
+
 ---
 
 ## Run it

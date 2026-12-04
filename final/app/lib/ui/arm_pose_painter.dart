@@ -505,7 +505,12 @@ class ArmPosePainter extends CustomPainter {
         ..style = PaintingStyle.stroke,
     );
 
-    final reached = actual.elbowAngleDeg.clamp(startAngleDeg, peakAngleDeg);
+    // clamp() throws when its bounds are reversed, and a bad calibration can
+    // put start above peak. Order the bounds so a wrong band draws wrong
+    // rather than taking the screen down.
+    final lo = math.min(startAngleDeg, peakAngleDeg);
+    final hi = math.max(startAngleDeg, peakAngleDeg);
+    final reached = actual.elbowAngleDeg.clamp(lo, hi);
     if (reached > startAngleDeg) {
       canvas.drawArc(
         rect,

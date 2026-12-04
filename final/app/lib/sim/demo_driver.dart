@@ -119,7 +119,7 @@ class DemoDriver {
   bool _repIsPartial = false;
   int _velocityPeaks = 2;
 
-  CalibRecord _calibRecord = CalibRecord(
+  final CalibRecord _calibRecord = CalibRecord(
     timestamp: DateTime.now().millisecondsSinceEpoch ~/ 1000,
     emgRestRms: const [0.011],
     emgRestSd: const [0.0028],

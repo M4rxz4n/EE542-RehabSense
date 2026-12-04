@@ -22,6 +22,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
 import '../protocol/calib.dart';
@@ -160,6 +161,13 @@ class RehabDevice {
   }) async {
     _wantConnection = true;
 
+    // Every call into the plugin and every event back from CoreBluetooth,
+    // in the Xcode / `flutter run` console. Debug builds only. This is how
+    // to see whether the subscribe confirmation arrives at all.
+    if (kDebugMode) {
+      await FlutterBluePlus.setLogLevel(LogLevel.verbose, color: false);
+    }
+
     if (!await FlutterBluePlus.isSupported) {
       _complain('This device has no Bluetooth LE support.');
       _setState(LinkState.failed);
@@ -260,6 +268,17 @@ class RehabDevice {
 
     _setState(LinkState.subscribing);
     if (!await _discoverAndSubscribe(device)) {
+      // Drop the half-made link, as a failed connect in the viewer leaves the
+      // user to press Connect again: the next attempt then starts clean
+      // instead of on a link the sleeve may still think is busy. Clear
+      // _wantConnection first so the drop is not taken for a lost link and
+      // retried in the background.
+      _wantConnection = false;
+      await _connSub?.cancel();
+      _connSub = null;
+      try {
+        await device.disconnect();
+      } catch (_) {}
       _setState(LinkState.failed);
       return false;
     }
@@ -274,7 +293,7 @@ class RehabDevice {
     // only Android needs asking, and only Android starts at 23. On iOS the
     // value is whatever CoreBluetooth settled on — reported as 0 here,
     // meaning "not ours to ask", not "too small".
-    if (!Platform.isAndroid) {
+    if (kIsWeb || !Platform.isAndroid) {
       negotiatedMtu = 0;
       return;
     }
@@ -319,18 +338,41 @@ class RehabDevice {
       return false;
     }
 
+    // A reconnect lands here again. Drop the listeners from the last link, or
+    // every notification after a reconnect is decoded twice.
+    for (final sub in _subs) {
+      await sub.cancel();
+    }
+    _subs.clear();
+
     _chars.clear();
     for (final c in svc.characteristics) {
       _chars[c.uuid.str.toLowerCase()] = c;
     }
 
-    // Notify-only characteristics. Each gets its own decoder so one bad frame
-    // on the raw stream cannot disturb the feature stream the patient view
-    // depends on.
-    await _subscribe(kUuidEvents, _onEventsValue);
-    await _subscribe(kUuidStatus, _onStatusValue);
-    await _subscribe(kUuidConfig, _onConfigValue);
-    await _subscribe(kUuidXfer, _onXferValue);
+    // Same order and the same set as the session viewer, which connects to
+    // this sleeve reliably: Messages, then Status (and read it), then Events,
+    // then Configuration (optional, and read it).
+    //
+    // Events goes after the others on purpose. The moment the sleeve sees that
+    // subscription it starts 50 Hz feature frames, and every request after
+    // that shares the link with them. The app used to subscribe to it first
+    // and timed out there; the viewer, in this order, does not.
+    //
+    // Transfer (0009) is no longer subscribed at connect. The viewer never
+    // asks for it, this sleeve has no Wi-Fi transfer, and it was one more
+    // request in the way. [startTransfer] reads it back instead.
+    if (_char(kUuidMessages) != null) {
+      _text.reset();
+      if (!await _subscribe(kUuidMessages, _onMessagesValue)) return false;
+    }
+    if (!await _subscribe(kUuidStatus, _onStatusValue)) return false;
+    await readStatus();
+    if (!await _subscribe(kUuidEvents, _onEventsValue)) return false;
+    if (await _subscribe(kUuidConfig, _onConfigValue, required: false)) {
+      await _readConfig();
+    }
+
     // The raw stream is subscribed only when something wants it.
     //
     // This is not an optimisation. On the shipping sleeve NimBLE has about a
@@ -338,44 +380,33 @@ class RehabDevice {
     // costs ~17 IMU frames a second whether or not anything decodes them.
     // That burst is what used to exhaust the buffers and silently discard
     // printed lines and rep events — the bug the firmware's 28 Oct fix was
-    // written for. Not asking for data nothing reads keeps the headroom that
-    // fix bought.
-    //
-    // Against the ESP-IDF firmware, which buffers a session and serves
-    // backfill, this also switches off gap detection and the ACK that frees
-    // its storage — so turn [wantRawSamples] on before connecting if you are
-    // working with that firmware and care about the recorded session.
+    // written for.
     if (wantRawSamples) {
-      await _subscribe(kUuidRaw, _onRawValue);
-      await _subscribe(kUuidBackfill, _onBackfillValue);
-    }
-
-    // Messages last, and deliberately not fatal if absent: 000A is a
-    // RehabSense extension, so firmware built to the frozen interface alone
-    // will not have it. Everything except the fatigue trend and the
-    // calibration detail still works without it.
-    if (_char(kUuidMessages) != null) {
-      _text.reset();
-      await _subscribe(kUuidMessages, _onMessagesValue);
+      await _subscribe(kUuidRaw, _onRawValue, required: false);
+      await _subscribe(kUuidBackfill, _onBackfillValue, required: false);
     }
     return true;
   }
 
   BluetoothCharacteristic? _char(String uuid) => _chars[uuid.toLowerCase()];
 
-  Future<void> _subscribe(String uuid, void Function(Uint8List) handler) async {
+  /// Listen first, then turn notifications on — the viewer's order
+  /// (`addEventListener` before `startNotifications`), so the first value the
+  /// sleeve sends straight after subscribing is not missed.
+  ///
+  /// Returns false if the subscription could not be made. For a [required]
+  /// characteristic the caller abandons the connection, as the viewer does:
+  /// a link without Messages, Status or Events looks connected but shows
+  /// nothing, which is worse than an honest "try again".
+  Future<bool> _subscribe(String uuid, void Function(Uint8List) handler,
+      {bool required = true}) async {
     final c = _char(uuid);
     if (c == null) {
-      _complain('Characteristic $uuid is missing from the service.');
-      return;
+      if (required) _complain('Characteristic $uuid is missing from the service.');
+      return false;
     }
-    try {
-      await c.setNotifyValue(true);
-    } catch (e) {
-      _complain('Could not subscribe to $uuid: $e');
-      return;
-    }
-    _subs.add(c.onValueReceived.listen(
+
+    final sub = c.onValueReceived.listen(
       (v) {
         // Deliberately lean. Parse, hand to a broadcast stream, return.
         try {
@@ -385,28 +416,63 @@ class RehabDevice {
         }
       },
       onError: (Object e) => _complain('Notification error on $uuid: $e'),
-    ));
+    );
+
+    try {
+      await c.setNotifyValue(true, timeout: 5);
+    } catch (e) {
+      // A timeout here does not mean the subscription failed. On the iPhone
+      // the sleeve logs "client subscribed", iOS treats notifications as on
+      // (it later writes the unsubscribe itself), and only the plugin's
+      // confirmation goes missing. So if the link is still up, keep the
+      // listener and carry on: if notifications really are flowing, the
+      // status frames (every second) and the `i` reply prove it within a
+      // moment. Any other error is a real failure.
+      final timedOut = '$e'.contains('Timed out');
+      final linkUp = _device?.isConnected ?? false;
+      if (timedOut && linkUp) {
+        _complain('No confirmation for $uuid; assuming subscribed.');
+        _subs.add(sub);
+        return true;
+      }
+      await sub.cancel();
+      if (required) _complain('Could not subscribe to $uuid: $e');
+      return false;
+    }
+    _subs.add(sub);
+    return true;
+  }
+
+  Future<void> _readConfig() async {
+    final c = _char(kUuidConfig);
+    if (c == null) return;
+    try {
+      final v = Uint8List.fromList(await c.read());
+      if (v.isNotEmpty) _onConfigValue(v);
+    } catch (_) {
+      // Optional, as in the viewer. The `i` request still reports the settings.
+    }
   }
 
   /// Everything the device should be told once the link is up.
   Future<void> _handshake() async {
-    // The device records the offset and reports it, but never adjusts its own
-    // clock: altering the sampling clock would corrupt the spectral analysis
-    // the fatigue estimate depends on.
+    // As the viewer: set the time, then `i`. Status and configuration were
+    // already read during subscribing, so no GET_CONFIG round trip here.
+    //
+    // The device records the time offset and reports it, but never adjusts
+    // its own clock: altering the sampling clock would corrupt the spectral
+    // analysis the fatigue estimate depends on.
     await _write(Commands.setTimeNow());
 
-    // Read back what the device actually holds rather than assuming the
-    // firmware defaults.
-    await _write(Commands.getConfig());
-    await readCalibration();
-    await readStatus();
-
-    // `i` makes the sleeve print its `# LIVE` and `# PARAMS` lines. Worth
-    // asking for on every connect, including a reconnect mid-session: it is
-    // the only way a host that joined late learns the thresholds in force and
-    // the counts so far. Harmless against firmware without the TEXT opcode —
-    // an unknown opcode is ignored.
+    // `i` makes the sleeve print its `# LIVE` and `# PARAMS` lines — the only
+    // way a host that joined late learns the thresholds in force and the
+    // counts so far. Harmless against firmware without the TEXT opcode.
     await _write(Commands.requestStatusLines());
+
+    // Not something the viewer does, but the app shows the calibration record
+    // and this sleeve answers the read from a stored value. Last, after
+    // everything the live view needs.
+    await readCalibration();
   }
 
   void _onDropped() {
@@ -650,7 +716,17 @@ class RehabDevice {
   /// Brings up the sleeve's SoftAP. Refused while the device is OPERATIONAL —
   /// stop the session first. That refusal is deliberate and not overridable:
   /// one radio, and the live stream wins.
-  Future<bool> startTransfer() => _write(Commands.startTransfer());
+  Future<bool> startTransfer() async {
+    final ok = await _write(Commands.startTransfer());
+    // Transfer (0009) is not subscribed (see _discoverAndSubscribe), so read
+    // the result rather than waiting for a notification. Give the sleeve a
+    // moment to update it first.
+    if (ok && !demoMode) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await readTransferInfo();
+    }
+    return ok;
+  }
 
   Future<bool> stopTransfer() => _write(Commands.stopTransfer());
 
