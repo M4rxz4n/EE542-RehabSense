@@ -41,11 +41,11 @@ float EmgStats::humRms(double hz) const {
 }
 
 
-// One phase of the test. ENV mode: biceps ADC samples, as in v6.
+// One phase of the test. ENV mode: MyoWare ADC samples, as in v6.
 // RAW mode (PCB): env = firmware envelope (for level, noise and SNR),
-// raw = unfiltered ADC (for mains hum, ampref and clipping), tri = triceps envelope.
+// raw = unfiltered ADC (for mains hum, ampref and clipping), tri = envelope of the other channel.
 struct Capture {
-  EmgStats env, raw, tri;
+  EmgStats env, raw, tri, otherRaw;
   uint32_t clips = 0;
   bool stalled = false;
 };
@@ -53,7 +53,8 @@ struct Capture {
 static Capture capture(uint32_t ms) {
   Capture c;
 #if RS_EMG_SRC == RS_EMG_RAW
-  uint32_t clips0 = emgdsp_clips(EMG_CH_BICEPS);
+  const int sc = emgScoreCh, oc = 1 - emgScoreCh;   // scored / other channel
+  uint32_t clips0 = emgdsp_clips(sc);
   emgdsp_tap(true);
   uint32_t got = 0, lastAt = millis();
   while (got < ms) {
@@ -64,19 +65,20 @@ static Capture capture(uint32_t ms) {
       continue;
     }
     lastAt = millis();
-    c.env.add(s.env[EMG_CH_BICEPS]);
-    c.raw.add(s.raw[EMG_CH_BICEPS]);
-    c.tri.add(s.env[EMG_CH_TRICEPS]);
+    c.env.add(s.env[sc]);
+    c.raw.add(s.raw[sc]);
+    c.tri.add(s.env[oc]);
+    c.otherRaw.add(s.raw[oc]);
     got++;
   }
   emgdsp_tap(false);
-  c.clips = emgdsp_clips(EMG_CH_BICEPS) - clips0;
+  c.clips = emgdsp_clips(sc) - clips0;
 #else
   uint32_t t = micros();
   for (uint32_t i = 0; i < ms; i++) {                   // 1 sample per ms
     while (micros() - t < 1000) haptic_update();
     t += 1000;
-    float mv = (float)analogReadMilliVolts(PIN_EMG_BICEPS);
+    float mv = (float)analogReadMilliVolts(PIN_EMG_CH1);
     c.env.add(mv);
     c.raw.add(mv);
   }
@@ -98,6 +100,10 @@ static void prompt(const char *msg) {
 void emg_test() {
   Log.println("\n# === EMG signal-quality test ===");
   Log.printf("# Source: %s\n", emg_source_name());
+#if RS_EMG_SRC == RS_EMG_RAW
+  Log.printf("# Channel: CH%d = Tri-Electrode%d jack -> %s -> GPIO%d (ec1 / ec2 to change)\n",
+             emgScoreCh + 1, emgScoreCh + 1, emg_ch_jumper(emgScoreCh), emg_ch_gpio(emgScoreCh));
+#endif
   Log.println("# Sit still. Laptop on battery, unplugged from the charger.");
 
   prompt("Relax your arm completely for 3 s");
@@ -131,7 +137,10 @@ void emg_test() {
 #if RS_EMG_SRC == RS_EMG_RAW
   Log.printf("# RAW      DC %.0f mV (ampref, expect ~1500)   rest %.0f..%.0f mV   squeeze %.0f..%.0f mV\n",
                 rest.raw.mean, rest.raw.mn, rest.raw.mx, squeeze.raw.mn, squeeze.raw.mx);
-  Log.printf("# TRICEPS  rest %.0f mV   during biceps squeeze %.0f mV\n", rest.tri.mean, squeeze.tri.mean);
+  Log.printf("# OTHER    CH%d (Tri-Electrode%d, GPIO%d): envelope rest %.0f mV, during squeeze %.0f mV, raw DC %.0f mV, raw SD %.1f mV\n",
+                2 - emgScoreCh, 2 - emgScoreCh, emg_ch_gpio(1 - emgScoreCh),
+                rest.tri.mean, squeeze.tri.mean, rest.otherRaw.mean, rest.otherRaw.sd());
+  Log.println("#          (nothing plugged into that jack = floating INA inputs: big hum, high envelope, ignore it)");
   if (squeeze.env.mean > 50)
     Log.printf("# GAIN     EMG_ENV_GAIN is %.1f. To put this squeeze at ~2500 mV (MyoWare scale), set it to %.1f in params.h\n",
                   EMG_ENV_GAIN, EMG_ENV_GAIN * 2500.0f / squeeze.env.mean);
@@ -143,8 +152,9 @@ void emg_test() {
   if (rest.stalled || squeeze.stalled)
     Log.println("# FAIL  The 1 kHz EMG sampler stopped delivering samples (firmware fault: reboot and report).");
   else if (rest.raw.mean < 500 || rest.raw.mean > 2500)
-    Log.println("# FAIL  Raw signal is not centred near 1.5 V: ampref is missing. Check PWR_EN1/PWR_EN2 are "
-                   "bridged, the 3VA test point reads ~3.0 V, and JP5 (biceps -> GPIO3) is bridged.");
+    Log.printf("# FAIL  Raw signal is not centred near 1.5 V: ampref is missing. Check PWR_EN%d is "
+                  "bridged, the 3VA test point reads ~3.0 V, and the %s jumper (-> GPIO%d) is bridged.\n",
+                  emgScoreCh + 1, emg_ch_jumper(emgScoreCh), emg_ch_gpio(emgScoreCh));
   else if (rest.clips > rest.raw.n * 0.05)
 #else
   if (rest.raw.mx < 5 && squeeze.raw.mx < 5)
@@ -171,4 +181,49 @@ void emg_test() {
 
   sampler_reset();
   rep_reset();
+}
+
+// ---- raw dump for offline analysis (er / erb) ----
+void emg_raw_dump(uint32_t seconds, bool buzz) {
+  if (seconds < 1) seconds = 10;
+  if (seconds > 60) seconds = 60;
+  const uint32_t want = seconds * 1000;
+  Serial.printf("# RAWSTART fs=1000 sec=%lu scored=CH%d buzz=%d src=%s cols=n,ch1_mv,ch2_mv,ch1_env,ch2_env\n",
+                (unsigned long)seconds, emgScoreCh + 1, buzz ? 1 : 0, RS_EMG_SRC == RS_EMG_RAW ? "raw" : "env");
+  uint32_t got = 0, lastBle = millis(), lastBuzz = 0, t0 = millis();
+  bool stalled = false;
+#if RS_EMG_SRC == RS_EMG_RAW
+  emgdsp_tap(true);
+  uint32_t lastAt = millis();
+  while (got < want) {
+    if (buzz && millis() - lastBuzz >= 2000) { haptic_play_on(HP_SET_LONG, HM_BOTH); lastBuzz = millis(); }  // 1 s on, 1 s off
+    EmgTapSample s;
+    if (!emgdsp_tap_pop(s)) {
+      haptic_update();
+      if (millis() - lastBle > 100) { ble_tick(); lastBle = millis(); }
+      if (millis() - lastAt > 200) { stalled = true; break; }
+      continue;
+    }
+    lastAt = millis();
+    Serial.printf("R,%lu,%.0f,%.0f,%.1f,%.1f\n", (unsigned long)s.n, s.raw[0], s.raw[1], s.env[0], s.env[1]);
+    got++;
+  }
+  uint32_t dropped = emgdsp_tap_dropped();
+  emgdsp_tap(false);
+#else
+  uint32_t dropped = 0, t = micros();
+  (void)lastBle;
+  while (got < want) {
+    if (buzz && millis() - lastBuzz >= 2000) { haptic_play_on(HP_SET_LONG, HM_BOTH); lastBuzz = millis(); }
+    while (micros() - t < 1000) haptic_update();
+    t += 1000;
+    float mv = (float)analogReadMilliVolts(PIN_EMG_CH1);
+    Serial.printf("R,%lu,%.0f,0,%.0f,0\n", (unsigned long)got, mv, mv);
+    got++;
+  }
+#endif
+  haptic_stop();
+  Serial.printf("# RAWEND n=%lu dropped=%lu stalled=%d ms=%lu overruns=%lu\n", (unsigned long)got, (unsigned long)dropped,
+                stalled ? 1 : 0, (unsigned long)(millis() - t0), (unsigned long)emgdsp_overruns());
+  sampler_reset();
 }

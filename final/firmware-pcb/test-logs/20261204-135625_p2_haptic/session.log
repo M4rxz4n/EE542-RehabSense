@@ -1,0 +1,52 @@
+[    0.000] # [logger] started, label=p2_haptic
+[    0.007] # [logger] connected to COM10
+[    4.994] # [logger] reset board
+[    5.300] ESP-ROM:esp32s3-20210327
+[    5.301] Build:Mar 27 2021
+[    5.301] rst:0x15 (USB_UART_CHIP_RESET),boot:0x2b (SPI_FAST_FLASH_BOOT)
+[    5.301] Saved PC:0x4037974a
+[    5.302] SPIWP:0xee
+[    5.302] mode:DIO, clock div:1
+[    5.302] load:0x3fce2820,len:0x1050
+[    5.302] load:0x403c8700,len:0xcf0
+[    5.302] load:0x403cb700,len:0x30e4
+[    5.302] entry 0x403c889c
+[    5.302] 
+[    5.302] # RehabSense bring-up 2: haptic
+[    5.303] # Bus 0 / main board (U5): DRV2605L OK (status 0xE0, device id 7)
+[    5.303] # Bus 1 / second board: DRV2605L OK (status 0xE1, device id 7)
+[    5.303] # Start-up buzz on bus 0 (main board)...
+[    6.770] # Start-up buzz on bus 1 (second board)...
+[    7.782] # Commands: b, 1..9, e<n>, a; prefix ! for bus 1
+[   22.578] # ===== STEP 2.1 boot =====
+[   86.183] > boot
+[   89.438] # ===== STEP 2.2 buzz =====
+[   92.568] > b
+[   92.680] # buzz 1 s
+[   96.371] > b!
+[   99.832] > !b
+[   99.945] # buzz 1 s
+[  140.565] # ===== STEP 2.3 effects =====
+[  144.849] > 1
+[  144.951] # effect 1
+[  146.189] > 2
+[  146.303] # effect 2
+[  147.319] > 3
+[  147.432] # effect 3
+[  149.453] > 4
+[  149.566] # effect 4
+[  154.309] > 5
+[  154.423] # effect 5
+[  155.211] > 6
+[  155.323] # effect 6
+[  156.106] > 7
+[  156.217] # effect 7
+[  157.119] > 8
+[  157.231] # effect 8
+[  158.246] > 9
+[  158.358] # effect 9
+[  159.708] > b
+[  159.821] # buzz 1 s
+[  162.400] > !b
+[  162.513] # buzz 1 s
+[  174.558] # [logger] session closed

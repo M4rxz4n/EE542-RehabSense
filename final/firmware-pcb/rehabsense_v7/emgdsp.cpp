@@ -37,7 +37,7 @@ static void setNotch(Biquad &f, float fs, float f0, float q) {
 
 struct Channel {
   int pin;
-  Biquad hp, notch, lp;
+  Biquad hp[EMG_HP_STAGES], notch, lp;
   float dc = 0;
   volatile float env = 0, raw = 0, dcOut = 0;
   volatile uint32_t clips = 0;
@@ -49,10 +49,11 @@ static esp_timer_handle_t timer = nullptr;
 static volatile uint32_t overruns = 0;
 
 // Single-producer / single-consumer ring for the EMG test
-static constexpr int TAP_N = 128;
+static constexpr int TAP_N = 512;     // ~0.5 s of slack for the raw dump (er)
 static EmgTapSample tapBuf[TAP_N];
 static volatile uint16_t tapHead = 0, tapTail = 0;
 static volatile bool tapOn = false;
+static volatile uint32_t tapDropped = 0, sampleNo = 0;
 
 static void onTimer(void *) {
   // Runs in the esp_timer task: wake the sampler. If it is still busy from the
@@ -66,12 +67,16 @@ static void samplerTask(void *) {
     if (pending > 1) overruns += pending - 1;
 
     EmgTapSample s;
+    s.n = sampleNo++;
     for (int i = 0; i < EMG_NCH; i++) {
       Channel &c = ch[i];
-      float x = (float)analogReadMilliVolts(c.pin);
+      uint32_t acc = 0;
+      for (int k = 0; k < EMG_OVERSAMPLE; k++) acc += analogReadMilliVolts(c.pin);
+      float x = (float)acc / EMG_OVERSAMPLE;
       if (x < EMG_ADC_LOW_MV || x > EMG_ADC_HIGH_MV) c.clips = c.clips + 1;
       c.dc += 0.001f * (x - c.dc);                  // ~1 s average, for the ampref check
-      float y = c.hp.step(x);
+      float y = x;
+      for (int k = 0; k < EMG_HP_STAGES; k++) y = c.hp[k].step(y);
       y = c.notch.step(y);
       float e = c.lp.step(fabsf(y)) * EMG_ENV_GAIN;
       if (e < 0) e = 0;
@@ -81,23 +86,26 @@ static void samplerTask(void *) {
     if (tapOn) {
       uint16_t next = (tapHead + 1) % TAP_N;
       if (next != tapTail) { tapBuf[tapHead] = s; tapHead = next; }   // drop if the reader is slow
+      else tapDropped = tapDropped + 1;
     }
   }
 }
 
 void emgdsp_begin() {
   if (task) return;
-  const int pins[EMG_NCH] = {PIN_EMG_BICEPS, PIN_EMG_TRICEPS};
+  const int pins[EMG_NCH] = {PIN_EMG_CH1, PIN_EMG_CH2};
   for (int i = 0; i < EMG_NCH; i++) {
     Channel &c = ch[i];
     c.pin = pins[i];
     analogSetPinAttenuation(c.pin, ADC_11db);
-    setHighpass(c.hp, EMG_FS_HZ, EMG_HP_HZ, 0.7071f);
+    // 4th-order Butterworth as two biquads (Q 0.541 and 1.307); one stage = plain 2nd order
+    for (int k = 0; k < EMG_HP_STAGES; k++)
+      setHighpass(c.hp[k], EMG_FS_HZ, EMG_HP_HZ, EMG_HP_STAGES == 2 ? (k ? 1.3066f : 0.5412f) : 0.7071f);
     setNotch(c.notch, EMG_FS_HZ, EMG_NOTCH_HZ, EMG_NOTCH_Q);
     setLowpass(c.lp, EMG_FS_HZ, EMG_ENV_LP_HZ, 0.7071f);
     float x0 = (float)analogReadMilliVolts(c.pin);
     c.dc = x0;
-    c.hp.prime(x0, 0);       // high-pass starts with the DC level removed
+    c.hp[0].prime(x0, 0);    // high-pass starts with the DC level removed
   }
   xTaskCreatePinnedToCore(samplerTask, "emg1k", 4096, nullptr, 5, &task, 1);
   esp_timer_create_args_t a = {};
@@ -117,8 +125,11 @@ uint32_t emgdsp_overruns()       { return overruns; }
 void emgdsp_tap(bool on) {
   tapOn = false;
   tapTail = tapHead;         // empty the ring
+  tapDropped = 0;
   tapOn = on;
 }
+
+uint32_t emgdsp_tap_dropped() { return tapDropped; }
 
 bool emgdsp_tap_pop(EmgTapSample &s) {
   if (tapTail == tapHead) return false;

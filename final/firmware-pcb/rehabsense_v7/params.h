@@ -69,7 +69,12 @@ constexpr float EMG_SMOOTH    = 0.2f;   // EMG low-pass (0..1)
 
 // ---- PCB EMG (RS_EMG_RAW, emgdsp.cpp) ----
 constexpr float EMG_FS_HZ       = 1000.0f;  // per channel
-constexpr float EMG_HP_HZ       = 20.0f;    // removes motion artefact and electrode drift
+// Tuned 4 Dec from bench data (test-logs/..._p3c_emg): biceps EMG median frequency
+// ~80 Hz, squeeze ~80 mV RMS vs rest ~4 mV (ADC noise). 40 Hz / 4th order keeps
+// ~31 dB SNR and cuts motion false-activations from ~21% to ~9% of the time vs 20 Hz.
+constexpr float EMG_HP_HZ       = 40.0f;    // removes motion artefact and electrode drift
+constexpr int   EMG_HP_STAGES   = 2;        // cascaded 2nd-order sections: 2 = 4th order
+constexpr int   EMG_OVERSAMPLE  = 4;        // ADC reads averaged per sample (ADC noise ~ /2)
 constexpr float EMG_NOTCH_HZ    = 60.0f;    // US mains
 constexpr float EMG_NOTCH_Q     = 5.0f;     // about 12 Hz wide
 constexpr float EMG_ENV_LP_HZ   = 5.0f;     // envelope smoothing (MyoWare-like response)
@@ -77,6 +82,13 @@ constexpr float EMG_ENV_LP_HZ   = 5.0f;     // envelope smoothing (MyoWare-like 
 // ENV reading for the same squeeze, so this brings rest / squeeze levels near the
 // MyoWare numbers the app's recalibration rule uses (rest < 550 mV, squeeze > 2500 mV).
 // Run "e" (EMG test) after soldering: it prints the value to use for YOUR board.
-constexpr float EMG_ENV_GAIN    = 10.0f;
+constexpr float EMG_ENV_GAIN    = 40.0f;    // bench 4 Dec: squeeze ~54 mV before gain -> ~2200 mV
+// Which PCB EMG channel drives scoring, calibration, the e test and the app
+// (FC1 activation, envelope % of MVC). The other channel is still sampled and
+// shown in e as "other".
+//   1 = Tri-Electrode1 jack -> U6 INA -> OUT1 -> JP5 jumper   -> GPIO3 (D2)
+//   2 = Tri-Electrode2 jack -> U7 INA -> OUT2 -> OUT2 jumper  -> GPIO9 (D10)
+// Change at run time with ec1 / ec2 (then recalibrate with c). ec? shows it.
+constexpr int   EMG_SCORE_CH_DEFAULT = 2;   // Tri-Electrode2 goes on the biceps (Tri-Electrode1 = triceps)
 constexpr float EMG_ADC_LOW_MV  = 30.0f;    // raw samples outside this window count as clipped
 constexpr float EMG_ADC_HIGH_MV = 2900.0f;  // (the 3.0 V analog rail can't drive the ADC higher)

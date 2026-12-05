@@ -1,0 +1,10 @@
+# Bench test captures from tools/rs_serial_log.py.
+# The raw CSVs are tens of MB per session (experimental data, not source, same
+# policy as logs/ and sessions/ in the root .gitignore); they stay on the bench
+# laptop for analysis. The small session.log files ARE committed so the team can
+# see what each test run did and printed.
+test-logs/**/*.csv
+
+# Scratch archives
+*.tar.gz
+*.tgz

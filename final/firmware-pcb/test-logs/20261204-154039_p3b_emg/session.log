@@ -1,0 +1,31 @@
+[    0.000] # [logger] started, label=p3b_emg
+[    0.012] # [logger] connected to COM10
+[    0.236] # DC 1481 mV | raw 1470..1504 (p-p   34) | filtered RMS    3.7 mV | envelope mean     23 max     34 | clipped 0
+[    1.241] # DC 1481 mV | raw 1472..1508 (p-p   36) | filtered RMS    3.7 mV | envelope mean     23 max     34 | clipped 0
+[    2.215] # DC 1481 mV | raw 1472..1502 (p-p   30) | filtered RMS    4.0 mV | envelope mean     25 max     35 | clipped 0
+[    3.206] # DC 1482 mV | raw 1470..1509 (p-p   39) | filtered RMS    4.5 mV | envelope mean     29 max     39 | clipped 0
+[    4.210] # DC 1482 mV | raw 1474..1506 (p-p   32) | filtered RMS    4.2 mV | envelope mean     27 max     37 | clipped 0
+[    5.221] # DC 1482 mV | raw 1472..1508 (p-p   36) | filtered RMS    4.5 mV | envelope mean     30 max     43 | clipped 0
+[    6.236] # DC 1482 mV | raw 1470..1512 (p-p   42) | filtered RMS    4.7 mV | envelope mean     30 max     45 | clipped 0
+[    7.220] # DC 1482 mV | raw 1470..1508 (p-p   38) | filtered RMS    4.3 mV | envelope mean     27 max     39 | clipped 0
+[    8.227] # DC 1482 mV | raw 1474..1508 (p-p   34) | filtered RMS    4.3 mV | envelope mean     27 max     48 | clipped 0
+[    8.452] > d
+[    8.564] # RAWSTART fs=1000 cols=n,ch1_mv,ch2_mv,env (bring-up dual view)
+[    8.565] # [logger] raw_emg capture -> raw_emg_01.csv
+[   21.745] # NOTE relax
+[   92.996] # NOTE squeeze
+[  103.812] # NOTE relax
+[  111.174] # NOTE squeeze
+[  123.994] # NOTE relax
+[  158.429] # NOTE squeeze
+[  176.697] # NOTE relax
+[  241.283] # NOTE finger
+[  277.093] # NOTE short
+[  323.599] # NOTE ref_off
+[  346.026] > s
+[  346.250] # [logger] raw_emg_01.csv closed, 337579 rows
+[  346.250] # DC 1475 mV | raw 1025..2057 (p-p 1032) | filtered RMS   29.9 mV | envelope mean    232 max    445 | clipped 0
+[  347.262] # DC 1465 mV | raw  546..3036 (p-p 2490) | filtered RMS  270.3 mV | envelope mean   1054 max   6437 | clipped 20
+[  348.276] # DC 1459 mV | raw    0..3048 (p-p 3048) | filtered RMS  586.0 mV | envelope mean   4400 max   6270 | clipped 415
+[  349.293] # DC 1676 mV | raw    0..3044 (p-p 3044) | filtered RMS  339.5 mV | envelope mean   1980 max   6029 | clipped 625
+[  349.405] # [logger] session closed

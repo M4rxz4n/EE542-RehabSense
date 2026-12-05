@@ -22,3 +22,7 @@ struct EmgStats {
 };
 
 void emg_test();   // blocking; prompts with haptic ticks
+// er<s> / erb<s>: stream raw 1 kHz EMG (both channels) for s seconds as CSV lines
+// "R,n,ch1_mv,ch2_mv,ch1_env,ch2_env" between "# RAWSTART" and "# RAWEND" (Serial only,
+// not Bluetooth). buzz = run the motors in bursts to measure haptic noise on the EMG.
+void emg_raw_dump(uint32_t seconds, bool buzz);

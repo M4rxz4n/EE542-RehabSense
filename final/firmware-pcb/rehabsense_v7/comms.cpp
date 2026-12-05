@@ -61,6 +61,9 @@ void comms_help() {
     "#   tl  lock / unlock the target          tr    clear saved progress\n"
     "#   z   re-zero: hold the arm straight 2 s (no EMG steps)\n"
     "#   e   EMG signal-quality test (3 s relaxed, 3 s squeeze)\n"
+    "#   ec1 / ec2  score EMG from Tri-Electrode1 (GPIO3) / Tri-Electrode2 (GPIO9), then c   ec?  show\n"
+    "#   er10  raw 1 kHz EMG, both channels, 10 s (1-60) as R,... CSV   erb10  same with motor bursts\n"
+    "#   ir10  IMUs + angle + EMG at 100 Hz, 10 s (1-120) as I,... CSV (any key stops)\n"
     "#   p   plotter output on/off ?   this help   i   status and settings\n"
     "#   (Bluetooth: the app or session viewer can send any of these commands)\n"
     "#   l   detailed logging on/off (adds t, vel, state, reps, a3, on = biceps working,\n"
@@ -72,6 +75,7 @@ void comms_help() {
     "#   h9  ready, 10 s left (double)      h10 rep start (long)\n"
     "#   h11 pace: hold (steady buzz)       h12 pace: down (double tick)\n"
     "#   ha  play all, 1.5 s apart          h0  stop\n"
+    "#   hm  which motors answered          add u / f / b to pick a motor: h1u upper, h1f forearm, h1b both\n"
     "#   hx  blind test: play a random pattern   h?  reveal which one it was");
 }
 
@@ -87,6 +91,29 @@ static void playAll() {
   }
   plotOn = was;
   sampler_reset();
+}
+
+// ir<s>: both IMUs raw + filter outputs + EMG at 100 Hz, for offline analysis. Serial only.
+static void imuDump(uint32_t sec) {
+  if (sec < 1) sec = 10;
+  if (sec > 120) sec = 120;
+  bool was = plotOn; plotOn = false;
+  Serial.printf("# IMUSTART fs=100 sec=%lu calibrated=%d bench=%d cols=ms,uax,uay,uaz,ugx,ugy,ugz,fax,fay,faz,fgx,fgy,fgz,"
+                "angle,a3,vel,tilt,emgpct,emgmv,othermv,on,imuok\n", (unsigned long)sec, calibrated ? 1 : 0, imuForeAbsent ? 1 : 0);
+  while (Serial.available()) Serial.read();
+  sampler_reset();
+  uint32_t t0 = millis(), n = 0;
+  while (millis() - t0 < sec * 1000) {
+    if (Serial.available()) break;                 // any key stops early
+    sampler_tick();
+    const float *u = imuRawU, *f = imuRawF;
+    Serial.printf("I,%lu,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%.1f,%.1f,%.0f,%.1f,%.1f,%.0f,%.0f,%d,%d\n",
+                  (unsigned long)millis(), u[0], u[1], u[2], u[3], u[4], u[5], f[0], f[1], f[2], f[3], f[4], f[5],
+                  angleDeg, angle3dDeg, velDeg, upperTiltDeg, emgPct, emgMv, emgTriMv, emgOn ? 1 : 0, imuOk ? 1 : 0);
+    n++;
+  }
+  Serial.printf("# IMUEND n=%lu ms=%lu\n", (unsigned long)n, (unsigned long)(millis() - t0));
+  plotOn = was; sampler_reset();
 }
 
 static void run(const char *cmd) {
@@ -111,6 +138,26 @@ static void run(const char *cmd) {
                P.tempo_min_s, P.tempo_max_s, P.muscle_on_pct, P.sets, P.reps_per_set, P.rest_s);
     return; }
   if (prog_command(cmd))      return;                       // [AT3] [AT4] t?, tl, tr, t<deg>
+  if (cmd[0] == 'e' && cmd[1] == 'r') {            // er<s>, erb<s>
+    bool buzz = cmd[2] == 'b';
+    const char *num = cmd + (buzz ? 3 : 2);
+    bool was = plotOn; plotOn = false;
+    emg_raw_dump(*num ? (uint32_t)atoi(num) : 10, buzz);
+    plotOn = was; return; }
+  if (cmd[0] == 'i' && cmd[1] == 'r') { imuDump(cmd[2] ? (uint32_t)atoi(cmd + 2) : 10); return; }
+  if (!strcmp(cmd, "ec?"))    { Log.printf("# EMG scoring channel: CH%d (Tri-Electrode%d, GPIO%d)\n",
+                                           emgScoreCh + 1, emgScoreCh + 1, emg_ch_gpio(emgScoreCh)); return; }
+  if (!strcmp(cmd, "ec1") || !strcmp(cmd, "ec2")) {
+    if (!emg_set_channel(cmd[2] - '0')) { Log.println("# Only one EMG channel in this build (MyoWare)."); return; }
+    Log.printf("# EMG scoring channel: CH%d (Tri-Electrode%d, GPIO%d). Recalibrate (c) before counting reps.\n",
+               emgScoreCh + 1, emgScoreCh + 1, emg_ch_gpio(emgScoreCh));
+    return; }
+  if (!strcmp(cmd, "hm"))     {   // format parsed by the app (sleeve_messages.dart _hapticReport)
+    uint8_t f = haptic_found_mask(), x = haptic_fault_mask();
+    Log.printf("# HAPTIC motors=2 found=%u upper=%s forearm=%s\n", (unsigned)(f & ~x),
+               (x & HM_UPPER) ? "SHORTED" : (f & HM_UPPER) ? "ok" : "MISSING",
+               (x & HM_FORE) ? "SHORTED" : (f & HM_FORE) ? "ok" : "MISSING");
+    return; }
   if (!strcmp(cmd, "h0"))     { haptic_stop(); Log.println("# Haptics stopped"); return; }
   if (!strcmp(cmd, "ha"))     { playAll(); return; }
   if (!strcmp(cmd, "hx"))     { mystery = (HapticPattern)random(HP_REP_OK, HP_COUNT);
@@ -118,10 +165,16 @@ static void run(const char *cmd) {
   if (!strcmp(cmd, "h?"))     { Log.printf("# It was h%d: %s\n", mystery, haptic_name(mystery)); return; }
   if (cmd[0] == 'h' && isdigit(cmd[1])) {
     int n = atoi(cmd + 1);
-    if (n >= 1 && n < HP_COUNT) {
+    const char *s = cmd + 1;
+    while (isdigit(*s)) s++;                       // optional motor suffix: u, f or b
+    uint8_t mask = *s == 'u' ? HM_UPPER : *s == 'f' ? HM_FORE : *s == 'b' ? HM_BOTH : 0;
+    if (n >= 1 && n < HP_COUNT && (*s == 0 || (mask && s[1] == 0))) {
       HapticPattern p = (HapticPattern)n;
-      haptic_play(p);
-      Log.printf("# h%d: %s (%lu ms)\n", n, haptic_name(p), (unsigned long)haptic_duration_ms(p));
+      if (mask) haptic_play_on(p, mask); else haptic_play(p);
+      Log.printf("# h%d: %s (%lu ms)%s\n", n, haptic_name(p), (unsigned long)haptic_duration_ms(p),
+                 mask == HM_UPPER ? " on the upper-arm motor only" : mask == HM_FORE ? " on the forearm motor only" : "");
+      if ((mask & HM_FORE) && !(haptic_found_mask() & HM_FORE))
+        Log.println("# (forearm driver #2 did not answer at boot: nothing will play there)");
       return;
     }
   }
@@ -147,9 +200,11 @@ void comms_print_live() {
   if (resting || sessionDone) return;                   // countdown / session over: no live data
   lastPrintMs = millis();
   if (logDetail)
-    Serial.printf("t:%lu angle:%.1f target:%.0f emg:%.0f vel:%.0f state:%d reps:%d a3:%.1f on:%d ug:%.0f tilt:%.0f pace:%s\n",
+    Serial.printf("t:%lu angle:%.1f target:%.0f emg:%.0f vel:%.0f state:%d reps:%d a3:%.1f on:%d ug:%.0f tilt:%.0f pace:%s"
+                  " emv:%.0f tmv:%.0f rest:%.0f max:%.0f onmv:%.0f\n",
                   (unsigned long)millis(), angleDeg, P.peak_fraction * P.target_deg, emgPct, velDeg, (int)repState,
-                  reps, angle3dDeg, emgOn ? 1 : 0, upperGyroDeg, upperTiltDeg, P.pace_on ? pace_phase_name() : "off");
+                  reps, angle3dDeg, emgOn ? 1 : 0, upperGyroDeg, upperTiltDeg, P.pace_on ? pace_phase_name() : "off",
+                  emgMv, emgTriMv, emgRestMv, emgMaxMv, emgOnMv);
   else
     Serial.printf("angle:%.1f target:%.0f emg:%.0f\n", angleDeg, P.peak_fraction * P.target_deg, emgPct);
 }

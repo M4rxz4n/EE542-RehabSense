@@ -8,12 +8,12 @@
 //
 // PCB pin map, read from rehabsense-main.kicad_pcb / rehabsense-second.kicad_pcb
 // (pad nets of U3 = XIAO_ESP32_S3):
-//   D2  GPIO3  ADC1  biceps EMG, OUT1 through JP5  (or EXTERN1 pin 2 if JP5 is open)
+//   D2  GPIO3  ADC1  CH1 = Tri-Electrode1 jack = TRICEPS, OUT1 through JP5  (or EXTERN1 pin 2 if JP5 is open)
 //   D4  GPIO5  SDA0  main-board BMI270 (U4, SDO -> 100k to GND = 0x68) + DRV2605L U5 (0x5A)
 //   D5  GPIO6  SCL0
 //   D8  GPIO7  SDA1  FFC to the second board: BMI270 (U1, SDO -> 100k to 3V3 = 0x69) + DRV2605L U2 (0x5A)
 //   D9  GPIO8  SCL1
-//   D10 GPIO9  ADC2  triceps EMG, OUT2 through the OUT2 jumper (or EXTERN2 pin 2)
+//   D10 GPIO9  ADC2  CH2 = Tri-Electrode2 jack = BICEPS, OUT2 through the OUT2 jumper (or EXTERN2 pin 2)
 //   2.2k pull-ups on all four I2C lines are on the main board.
 #pragma once
 #include <stdint.h>
@@ -36,8 +36,8 @@
   constexpr int PIN_I2C1_SCL = 6;
   constexpr int PIN_I2C2_SDA = 7;    // bus 1 (Wire1): second board over the FFC
   constexpr int PIN_I2C2_SCL = 8;
-  constexpr int PIN_EMG_BICEPS = 3;  // ADC1_CH2
-  constexpr int PIN_EMG_TRICEPS = 9; // ADC1_CH8
+  constexpr int PIN_EMG_CH1 = 3;  // ADC1_CH2, Tri-Electrode1 (triceps)
+  constexpr int PIN_EMG_CH2 = 9; // ADC1_CH8, Tri-Electrode2 (biceps, scored)
   constexpr int PIN_BUTTON = 0;      // BOOT button on the XIAO
   constexpr int PIN_LED    = 21;     // XIAO user LED (orange), active LOW
   constexpr bool LED_ACTIVE_LOW = true;
@@ -50,8 +50,8 @@
   constexpr int PIN_I2C1_SCL = 9;
   constexpr int PIN_I2C2_SDA = 17;   // bus 1 (Wire1): forearm IMU + haptic #2, 4-wire cable
   constexpr int PIN_I2C2_SCL = 18;
-  constexpr int PIN_EMG_BICEPS = 4;  // MyoWare ENV or the custom board's ENV_A
-  constexpr int PIN_EMG_TRICEPS = 5; // ENV_B on the breadboard (read only in RAW mode tests)
+  constexpr int PIN_EMG_CH1 = 4;  // MyoWare ENV or the custom board's ENV_A
+  constexpr int PIN_EMG_CH2 = 5; // ENV_B on the breadboard (read only in RAW mode tests)
   constexpr int PIN_BUTTON = 0;      // BOOT button on the DevKit
   constexpr int PIN_LED    = -1;     // RGB LED not used
   constexpr bool LED_ACTIVE_LOW = false;

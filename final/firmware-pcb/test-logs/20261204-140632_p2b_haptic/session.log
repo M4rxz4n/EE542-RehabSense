@@ -1,0 +1,132 @@
+[    0.000] # [logger] started, label=p2b_haptic
+[    0.007] # [logger] connected to COM10
+[    7.496] # [logger] reset board
+[    7.801] ESP-ROM:esp32s3-20210327
+[    7.802] Build:Mar 27 2021
+[    7.802] rst:0x15 (USB_UART_CHIP_RESET),boot:0x2b (SPI_FAST_FLASH_BOOT)
+[    7.802] Saved PC:0x4037974a
+[    7.802] SPIWP:0xee
+[    7.803] mode:DIO, clock div:1
+[    7.803] load:0x3fce2820,len:0x1050
+[    7.803] load:0x403c8700,len:0xcf0
+[    7.803] load:0x403cb700,len:0x30e4
+[    7.803] entry 0x403c889c
+[    7.803] 
+[    7.804] # RehabSense bring-up 2: haptic
+[    7.804] # Bus 0 / main board (U5): DRV2605L OK (status 0xE0, device id 7)
+[    7.804] # Bus 1 / second board: DRV2605L OK (status 0xE0, device id 7)
+[    8.496] # Bus 0 / main board diagnostic: PASS - motor connected, not shorted (status 0xE0, 725 ms)
+[    9.058] # Bus 1 / second board diagnostic: FAIL - motor open (not connected) or shorted (status 0xE9, 595 ms)
+[    9.059] # Start-up buzz on bus 0 (main board)...
+[   10.072] # after buzz STATUS 0xE0: device id 7, no faults
+[   10.634] # Start-up buzz on bus 1 (second board)...
+[   11.647] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[   11.649] # Commands: b, s, x, 1..9, e<n>, a; prefix ! for bus 1
+[   19.022] > s
+[   19.134] # Bus 0 / main board STATUS 0xE0: device id 7, no faults
+[   21.849] > !s
+[   21.959] # Bus 1 / second board STATUS 0xE0: device id 7, no faults
+[   29.513] > x
+[   30.296] # Bus 0 / main board diagnostic: PASS - motor connected, not shorted (status 0xE0, 726 ms)
+[   32.079] > !x
+[   32.753] # Bus 1 / second board diagnostic: FAIL - motor open (not connected) or shorted (status 0xE9, 596 ms)
+[   93.936] # [logger] port lost (board reset or unplugged), reconnecting
+[ 3479.984] # [logger] connected to COM10
+[ 3480.199] 
+[ 3480.200] # RehabSense bring-up 2: haptic
+[ 3480.200] # Bus 0 / main board (U5): DRV2605L OK (status 0xE0, device id 7)
+[ 3480.200] # Bus 1 / second board: DRV2605L OK (status 0xE0, device id 7)
+[ 3480.746] # Bus 0 / main board diagnostic: PASS - motor connected, not shorted (status 0xE0, 615 ms)
+[ 3481.383] # Bus 1 / second board diagnostic: FAIL - motor open (not connected) or shorted (status 0xE9, 595 ms)
+[ 3481.383] # Start-up buzz on bus 0 (main board)...
+[ 3482.378] # after buzz STATUS 0xE0: device id 7, no faults
+[ 3482.820] # Start-up buzz on bus 1 (second board)...
+[ 3483.891] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3483.892] # Commands: b, s, x, 1..9, e<n>, a; prefix ! for bus 1
+[ 3556.847] # [logger] port lost (board reset or unplugged), reconnecting
+[ 3558.678] # [logger] connected to COM10
+[ 3558.792] 
+[ 3558.792] # RehabSense bring-up 2: haptic
+[ 3558.792] # Bus 0 / main board (U5): DRV2605L OK (status 0xE0, device id 7)
+[ 3558.792] # Bus 1 / second board: DRV2605L OK (status 0xE0, device id 7)
+[ 3559.541] # Bus 0 / main board diagnostic: PASS - motor connected, not shorted (status 0xE0, 730 ms)
+[ 3560.187] # Bus 1 / second board diagnostic: FAIL - motor open (not connected) or shorted (status 0xE9, 595 ms)
+[ 3560.187] # Start-up buzz on bus 0 (main board)...
+[ 3561.172] # after buzz STATUS 0xE0: device id 7, no faults
+[ 3561.709] # Start-up buzz on bus 1 (second board)...
+[ 3562.702] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3562.702] # Commands: b, s, x, 1..9, e<n>, a; prefix ! for bus 1
+[ 3570.000] > b
+[ 3570.111] # buzz 1 s
+[ 3571.005] # after buzz STATUS 0xE0: device id 7, no faults
+[ 3572.117] > !b
+[ 3572.229] # buzz 1 s
+[ 3573.119] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3581.997] > !b
+[ 3582.108] # buzz 1 s
+[ 3583.012] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3597.799] > b
+[ 3597.911] # buzz 1 s
+[ 3598.812] # after buzz STATUS 0xE0: device id 7, no faults
+[ 3601.178] > !b
+[ 3601.291] # buzz 1 s
+[ 3602.188] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3602.864] > !b
+[ 3602.978] # buzz 1 s
+[ 3603.877] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3604.890] > !b
+[ 3605.002] # buzz 1 s
+[ 3605.898] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3606.909] > !b
+[ 3607.022] # buzz 1 s
+[ 3607.924] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3608.712] > !b
+[ 3608.825] # buzz 1 s
+[ 3609.728] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3610.739] > !b
+[ 3610.852] # buzz 1 s
+[ 3611.752] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3613.668] > !b
+[ 3613.780] # buzz 1 s
+[ 3614.675] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3615.682] > !b
+[ 3615.792] # buzz 1 s
+[ 3616.691] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3617.812] > !b
+[ 3617.924] # buzz 1 s
+[ 3618.826] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3619.501] > !b
+[ 3619.614] # buzz 1 s
+[ 3620.504] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3621.619] > !b
+[ 3621.733] # buzz 1 s
+[ 3622.637] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3624.095] > !b
+[ 3624.207] # buzz 1 s
+[ 3625.107] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3626.002] > !b
+[ 3626.114] # buzz 1 s
+[ 3627.011] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3628.019] > !b
+[ 3628.131] # buzz 1 s
+[ 3629.027] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3629.701] > !b
+[ 3629.814] # buzz 1 s
+[ 3630.716] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3630.827] > !b
+[ 3630.939] # buzz 1 s
+[ 3631.833] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3636.091] # [logger] port lost (board reset or unplugged), reconnecting
+[ 3641.020] # [logger] connected to COM10
+[ 3641.240] 
+[ 3641.240] # RehabSense bring-up 2: haptic
+[ 3641.240] # Bus 0 / main board (U5): DRV2605L OK (status 0xE0, device id 7)
+[ 3641.240] # Bus 1 / second board: DRV2605L OK (status 0xE0, device id 7)
+[ 3641.910] # Bus 0 / main board diagnostic: PASS - motor connected, not shorted (status 0xE0, 730 ms)
+[ 3642.467] # Bus 1 / second board diagnostic: FAIL - motor open (not connected) or shorted (status 0xE9, 595 ms)
+[ 3642.468] # Start-up buzz on bus 0 (main board)...
+[ 3643.555] # after buzz STATUS 0xE0: device id 7, no faults
+[ 3644.007] # Start-up buzz on bus 1 (second board)...
+[ 3645.019] # after buzz STATUS 0xE1: device id 7, OVERCURRENT: motor output shorted (OUT+/OUT- to each other or to GND pin 8)
+[ 3645.020] # Commands: b, s, x, 1..9, e<n>, a; prefix ! for bus 1
+[ 3653.755] # [logger] session closed

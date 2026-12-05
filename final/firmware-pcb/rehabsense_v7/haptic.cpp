@@ -1,11 +1,13 @@
 #include <Arduino.h>
 #include "Adafruit_DRV2605.h"
 #include "haptic.h"
+#include "rs_log.h"
 
 static Adafruit_DRV2605 drv;       // driver #1, upper arm (Wire)
 static Adafruit_DRV2605 drv2;      // driver #2, forearm (Wire1)
 static bool drvOk = false;
 static bool drv2Ok = false;
+static uint8_t faultMask = 0;    // drivers reporting OVERCURRENT at boot (output shorted)
 
 // One step: motor strength moves linearly from `from` to `to` over `ms`.
 // Strength is the DRV2605L real-time value: 0 = off, 127 = full forward.
@@ -48,17 +50,19 @@ static uint8_t  stepIdx = 0;
 static uint32_t stepStart = 0;
 static uint16_t pendingGap = 0;
 static uint32_t idleSince = 0;
-static int16_t  lastLevel = -1;
+static int16_t  last1 = -1, last2 = -1;   // last value written to each driver
+static uint8_t  routeMask = HM_BOTH;      // motors the current pattern plays on
 
-// Both motors get the same strength
+// Both motors get the same strength, unless a bench test routed the pattern to one
 static void setLevel(uint8_t v) {
-  if (v == lastLevel || !drvOk) return;
-  drv.setRealtimeValue(v);
-  if (drv2Ok) drv2.setRealtimeValue(v);
-  lastLevel = v;
+  if (!drvOk) return;
+  int16_t v1 = (routeMask & HM_UPPER) ? v : 0, v2 = (routeMask & HM_FORE) ? v : 0;
+  if (v1 != last1) { drv.setRealtimeValue((uint8_t)v1); last1 = v1; }
+  if (drv2Ok && v2 != last2) { drv2.setRealtimeValue((uint8_t)v2); last2 = v2; }
 }
 
-static void startPattern(HapticPattern p) {
+static void startPattern(HapticPattern p, uint8_t mask = HM_BOTH) {   // normal cues: both motors
+  routeMask = mask;
   cur = p;
   stepIdx = 0;
   stepStart = millis();
@@ -80,12 +84,30 @@ bool haptic_begin(TwoWire &bus, TwoWire *bus2) {
       drv2.setRealtimeValue(0);
     }
   }
-  lastLevel = -1;
+  last1 = last2 = -1;
   setLevel(0);
+  // STATUS bit 0 = OC_DETECT: the driver saw overcurrent and shuts its output off,
+  // usually OUT+/OUT- shorted to each other or to GND. I2C still works, so check it.
+  if (drv.readRegister8(DRV2605_REG_STATUS) & 0x01) {
+    faultMask |= HM_UPPER;
+    Log.println("# WARNING: haptic driver #1 (upper arm) reports OVERCURRENT: motor output shorted, it will not buzz");
+  }
+  if (drv2Ok && (drv2.readRegister8(DRV2605_REG_STATUS) & 0x01)) {
+    faultMask |= HM_FORE;
+    Log.println("# WARNING: haptic driver #2 (forearm) reports OVERCURRENT: motor output shorted, it will not buzz");
+  }
   return true;
 }
 
 bool haptic_second_ok() { return drv2Ok; }
+uint8_t haptic_fault_mask() { return faultMask; }
+uint8_t haptic_found_mask() { return (drvOk ? HM_UPPER : 0) | (drv2Ok ? HM_FORE : 0); }
+
+void haptic_play_on(HapticPattern p, uint8_t mask) {
+  if (p == HP_NONE || p >= HP_COUNT) return;
+  haptic_stop();                               // both motors to 0 first
+  startPattern(p, mask & HM_BOTH);
+}
 
 void haptic_play(HapticPattern p) {
   if (p == HP_NONE || p >= HP_COUNT) return;
@@ -111,6 +133,7 @@ void haptic_play_then(HapticPattern first, HapticPattern then, uint16_t gapMs) {
 
 void haptic_stop() {
   cur = pending = HP_NONE;
+  routeMask = HM_BOTH;
   setLevel(0);
 }
 
@@ -133,6 +156,7 @@ void haptic_update() {
     el -= pd.steps[stepIdx].ms;
     if (++stepIdx >= pd.n) {                    // pattern finished
       setLevel(0);
+      routeMask = HM_BOTH;
       cur = HP_NONE;
       idleSince = now;
       return;

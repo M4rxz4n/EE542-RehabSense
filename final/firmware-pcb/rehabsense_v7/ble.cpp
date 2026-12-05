@@ -51,10 +51,13 @@ class ServerCB : public NimBLEServerCallbacks {
  public:
   void onConnect(NimBLEServer *s, NimBLEConnInfo &info) override {
     connected = true;
+    Serial.printf("# BLE: connected %s, MTU %u\n",
+                  info.getAddress().toString().c_str(), (unsigned)info.getMTU());
     s->updateConnParams(info.getConnHandle(), 12, 24, 0, 400);   // 15-30 ms interval, 4 s timeout
   }
   void onDisconnect(NimBLEServer *s, NimBLEConnInfo &info, int reason) override {
     connected = false;                       // counting and haptics carry on
+    Serial.printf("# BLE: disconnected, reason 0x%02X\n", reason);
     subRaw = subEvents = subText = false;
     NimBLEDevice::startAdvertising();        // so the app or viewer can reconnect
   }
@@ -98,6 +101,12 @@ class SubscribeCB : public NimBLECharacteristicCallbacks {
     if (c == chRaw) subRaw = on;
     else if (c == chEvents) subEvents = on;
     else if (c == chText) subText = on;
+    // Serial only (not Log): this runs on the Bluetooth task, and Log also
+    // feeds the 000A queue the main loop drains. If an app reports a
+    // subscribe timeout and this line never appears, the request never
+    // reached the sleeve.
+    Serial.printf("# BLE: client %s %s\n", on ? "subscribed to" : "unsubscribed from",
+                  c->getUUID().toString().c_str());
   }
 };
 
@@ -393,7 +402,25 @@ void ble_refresh_calib() {
   chCalib->setValue(b, n);
 }
 
-static void hapticTest(uint8_t p) {
+// C_HAPTIC_TEST payload: [pattern] or [pattern, motor] (motor 0 = as usual, 1 upper, 2 forearm, 3 both).
+static void hapticTest(uint8_t p, uint8_t motor = 0) {
+  if (motor >= 1 && motor <= 3) {                // bench test of one motor (PCB): single patterns only
+    HapticPattern hp = HP_NONE;
+    switch (p) {
+      case wire::TP_TICK: case wire::TP_SOFT_CLICK: hp = HP_TICK; break;
+      case wire::TP_REP_CLEAN:   case wire::TP_REP_CLEAN_THEN_SET:   hp = HP_REP_OK; break;
+      case wire::TP_REP_FLAGGED: case wire::TP_REP_FLAGGED_THEN_SET: hp = HP_REP_FLAGGED; break;
+      case wire::TP_SET_COMPLETE: hp = HP_SET_COMPLETE; break;
+      case wire::TP_REST:         hp = HP_REST; break;
+      case wire::TP_FAULT:        hp = HP_FAULT; break;
+      default: break;
+    }
+    if (hp != HP_NONE) haptic_play_on(hp, motor);
+    // Parsed by the app (sleeve_messages.dart _hapticPlayed)
+    Log.printf("# HAPTIC pattern=%u motor=%s motors=2 found=%u\n", (unsigned)p,
+               motor == 1 ? "upper" : motor == 2 ? "forearm" : "both", (unsigned)haptic_found_mask());
+    return;
+  }
   switch (p) {
     case wire::TP_TICK:                 haptic_play(HP_TICK); break;
     case wire::TP_REP_CLEAN:            haptic_play(HP_REP_OK); break;
@@ -458,7 +485,7 @@ void ble_poll(bool inCal) {
         if (applyConfig(pl, pn) < 0) Log.println("# App: settings rejected (bad length)");
         break;
       case wire::C_GET_CONFIG: ble_send_config(); break;
-      case wire::C_HAPTIC_TEST: if (pn) hapticTest(pl[0]); break;
+      case wire::C_HAPTIC_TEST: if (pn) hapticTest(pl[0], pn >= 2 ? pl[1] : 0); break;
       case wire::C_SET_TIME:
         if (pn >= 8) {
           uint64_t e = 0;

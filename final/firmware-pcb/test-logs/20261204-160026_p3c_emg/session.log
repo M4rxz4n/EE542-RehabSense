@@ -1,0 +1,72 @@
+[    0.000] # [logger] started, label=p3c_emg
+[    9.268] # [logger] connected to COM10
+[    9.484] 
+[    9.485] # RehabSense bring-up 3: EMG. Commands: 1 2 | p r s d | w b | g<x>
+[    9.485] # CH1 Tri-Electrode1 (GPIO3) now 1504 mV, CH2 Tri-Electrode2 (GPIO9) now 1483 mV. Expect ~1500 (ampref).
+[    9.485] # Showing channel 2. Type 1 or 2 to switch.
+[   10.486] # DC 1478 mV | raw 1455..1504 (p-p   49) | filtered RMS    5.8 mV | envelope mean     40 max     60 | clipped 0
+[   11.382] # DC 1478 mV | raw 1395..1591 (p-p  196) | filtered RMS   11.2 mV | envelope mean     75 max    197 | clipped 0
+[   12.396] # DC 1481 mV | raw 1437..1544 (p-p  107) | filtered RMS    6.8 mV | envelope mean     48 max     80 | clipped 0
+[   13.399] # DC 1479 mV | raw 1236..1674 (p-p  438) | filtered RMS   19.0 mV | envelope mean    133 max    323 | clipped 0
+[   14.407] # DC 1480 mV | raw 1428..1518 (p-p   90) | filtered RMS   10.3 mV | envelope mean     80 max    101 | clipped 0
+[   15.422] # DC 1480 mV | raw 1422..1526 (p-p  104) | filtered RMS   10.7 mV | envelope mean     83 max    135 | clipped 0
+[   16.434] # DC 1478 mV | raw  916..1993 (p-p 1077) | filtered RMS  129.6 mV | envelope mean    915 max   1629 | clipped 0
+[   17.446] # DC 1481 mV | raw 1194..1858 (p-p  664) | filtered RMS   82.5 mV | envelope mean    656 max   1042 | clipped 0
+[   18.460] # DC 1481 mV | raw 1243..1662 (p-p  419) | filtered RMS   29.6 mV | envelope mean    199 max    598 | clipped 0
+[   19.471] # DC 1482 mV | raw 1367..1673 (p-p  306) | filtered RMS   11.9 mV | envelope mean     82 max    179 | clipped 0
+[   20.462] # DC 1480 mV | raw 1437..1526 (p-p   89) | filtered RMS    5.6 mV | envelope mean     43 max    111 | clipped 0
+[   21.436] # DC 1480 mV | raw 1470..1504 (p-p   34) | filtered RMS    5.2 mV | envelope mean     36 max     46 | clipped 0
+[   22.397] # DC 1480 mV | raw 1469..1504 (p-p   35) | filtered RMS    4.9 mV | envelope mean     32 max     44 | clipped 0
+[   23.481] # DC 1480 mV | raw 1470..1504 (p-p   34) | filtered RMS    4.9 mV | envelope mean     34 max     41 | clipped 0
+[   24.481] # DC 1481 mV | raw 1450..1533 (p-p   83) | filtered RMS    6.1 mV | envelope mean     44 max     66 | clipped 0
+[   25.391] # DC 1481 mV | raw 1462..1518 (p-p   56) | filtered RMS    5.3 mV | envelope mean     38 max     62 | clipped 0
+[   26.403] # DC 1481 mV | raw 1462..1523 (p-p   61) | filtered RMS    5.3 mV | envelope mean     37 max     47 | clipped 0
+[   26.515] # [logger] reset board
+[   26.822] ESP-ROM:esp32s3-20210327
+[   26.823] Build:Mar 27 2021
+[   26.823] rst:0x15 (USB_UART_CHIP_RESET),boot:0x2b (SPI_FAST_FLASH_BOOT)
+[   26.823] Saved PC:0x4200d00a
+[   26.823] SPIWP:0xee
+[   26.823] mode:DIO, clock div:1
+[   26.823] load:0x3fce2820,len:0x1050
+[   26.823] load:0x403c8700,len:0xcf0
+[   26.824] load:0x403cb700,len:0x30e4
+[   26.824] entry 0x403c889c
+[   26.824] 
+[   26.824] # RehabSense bring-up 3: EMG. Commands: 1 2 | p r s d | w b | g<x>
+[   26.824] # CH1 Tri-Electrode1 (GPIO3) now 1478 mV, CH2 Tri-Electrode2 (GPIO9) now 1481 mV. Expect ~1500 (ampref).
+[   26.825] # Showing channel 2. Type 1 or 2 to switch.
+[   27.834] # DC 1481 mV | raw 1469..1504 (p-p   35) | filtered RMS    5.0 mV | envelope mean     33 max     49 | clipped 0
+[   28.731] # DC 1481 mV | raw 1468..1504 (p-p   36) | filtered RMS    4.8 mV | envelope mean     34 max     51 | clipped 0
+[   29.743] # DC 1481 mV | raw 1470..1504 (p-p   34) | filtered RMS    5.0 mV | envelope mean     35 max     45 | clipped 0
+[   30.741] # DC 1481 mV | raw 1469..1506 (p-p   37) | filtered RMS    5.3 mV | envelope mean     37 max     47 | clipped 0
+[   31.752] # DC 1481 mV | raw 1469..1504 (p-p   35) | filtered RMS    5.1 mV | envelope mean     36 max     45 | clipped 0
+[   32.769] # DC 1481 mV | raw 1469..1504 (p-p   35) | filtered RMS    5.0 mV | envelope mean     35 max     45 | clipped 0
+[   33.774] # DC 1481 mV | raw 1470..1504 (p-p   34) | filtered RMS    4.9 mV | envelope mean     33 max     45 | clipped 0
+[   34.658] > d
+[   34.768] # RAWSTART fs=1000 cols=n,ch1_mv,ch2_mv,env (bring-up dual view)
+[   34.770] # [logger] raw_emg capture -> raw_emg_01.csv
+[   40.861] # NOTE relax
+[  103.727] # NOTE squeeze
+[  111.974] # NOTE relax
+[  122.207] # NOTE squeeze
+[  133.859] # NOTE relax
+[  146.755] # NOTE squeeze
+[  155.882] # NOTE relax
+[  170.006] > alf
+[  181.590] # NOTE relax
+[  193.588] # NOTE hlaf
+[  205.165] # NOTE half
+[  207.618] # NOTE relax
+[  220.418] # NOTE half
+[  231.684] # NOTE relax
+[  239.980] # NOTE motion
+[  290.474] # NOTE charger
+[  327.666] > s
+[  327.779] # [logger] raw_emg_01.csv closed, 293014 rows
+[  327.779] # DC 1483 mV | raw 1468..1518 (p-p   50) | filtered RMS    4.4 mV | envelope mean     29 max     44 | clipped 0
+[  328.797] # DC 1482 mV | raw 1441..1557 (p-p  116) | filtered RMS    4.7 mV | envelope mean     31 max     75 | clipped 0
+[  329.784] # DC 1483 mV | raw 1453..1512 (p-p   59) | filtered RMS    3.9 mV | envelope mean     25 max     40 | clipped 0
+[  330.788] # DC 1483 mV | raw 1443..1548 (p-p  105) | filtered RMS    4.7 mV | envelope mean     33 max     62 | clipped 0
+[  331.811] # DC 1483 mV | raw 1462..1514 (p-p   52) | filtered RMS    4.0 mV | envelope mean     26 max     42 | clipped 0
+[  331.812] # [logger] session closed

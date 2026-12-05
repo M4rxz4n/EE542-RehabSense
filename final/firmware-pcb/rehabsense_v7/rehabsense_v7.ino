@@ -6,7 +6,7 @@
 
   One sketch, two boards (pins.h picks by the board selected in the IDE):
     XIAO_ESP32S3        -> the PCB:        I2C0 GPIO5/6, I2C1 GPIO7/8 (FFC to the second board),
-                                           biceps EMG GPIO3, triceps EMG GPIO9, LED GPIO21
+                                           biceps EMG GPIO9 (Tri-Electrode2), triceps GPIO3 (Tri-Electrode1), LED GPIO21
     ESP32S3 Dev Module  -> the breadboard: exactly v6 (I2C0 GPIO8/9, I2C1 GPIO17/18, MyoWare ENV GPIO4)
 
   What changed from v6:
@@ -23,7 +23,7 @@
                      only native USB; with it disabled the Serial Monitor stays blank).
                      PSRAM can stay disabled. Default partition scheme.
   Arduino IDE, breadboard: as v6 (ESP32S3 Dev Module, UART port, USB CDC On Boot: Disabled).
-  Serial Monitor 115200. Type ? for commands. First run on a new board: e, then hm.
+  Serial Monitor 115200. Type ? for commands. First run on a new board: hm, h1u, h1f, then e.
   Libraries: SparkFun BMI270 Arduino Library, Adafruit DRV2605 Library, NimBLE-Arduino 2.x.
 
   Status LED (PCB): slow blink = waiting to calibrate, solid = calibrated and running,
@@ -62,7 +62,7 @@ void setup() {
   Log.printf("# Board: %s\n", RS_BOARD_NAME);
   Log.printf("# I2C0 GPIO%d/%d: upper-arm IMU + haptic #1 | I2C1 GPIO%d/%d: forearm IMU + haptic #2\n",
              PIN_I2C1_SDA, PIN_I2C1_SCL, PIN_I2C2_SDA, PIN_I2C2_SCL);
-  Log.printf("# EMG: %s, biceps GPIO%d\n", emg_source_name(), PIN_EMG_BICEPS);
+  Log.printf("# EMG: %s\n", emg_source_name());
 
   imu_begin();                       // also starts both I2C buses
   while (!haptic_begin(Wire, &Wire1)) {
@@ -75,11 +75,14 @@ void setup() {
   emg_begin();
 #if RS_EMG_SRC == RS_EMG_RAW
   {
-    float dc = emgdsp_dc_mv(EMG_CH_BICEPS);
-    Log.printf("# EMG front end: biceps sits at %.0f mV, triceps at %.0f mV (expect ~1500 = ampref)\n",
-               dc, emgdsp_dc_mv(EMG_CH_TRICEPS));
+    Log.printf("# EMG front end: CH1 (Tri-Electrode1, GPIO%d) sits at %.0f mV, CH2 (Tri-Electrode2, GPIO%d) at %.0f mV (expect ~1500 = ampref)\n",
+               emg_ch_gpio(0), emgdsp_dc_mv(0), emg_ch_gpio(1), emgdsp_dc_mv(1));
+    Log.printf("# EMG scoring channel: CH%d (Tri-Electrode%d). Type ec1 / ec2 to change, then recalibrate.\n",
+               emgScoreCh + 1, emgScoreCh + 1);
+    float dc = emgdsp_dc_mv(emgScoreCh);
     if (dc < 500 || dc > 2500)
-      Log.println("# WARNING: biceps EMG is not centred on ampref. Bridge PWR_EN1/PWR_EN2 and JP5, check 3VA = 3.0 V.");
+      Log.printf("# WARNING: CH%d EMG is not centred on ampref. Bridge PWR_EN%d and the %s jumper, check 3VA = 3.0 V.\n",
+                 emgScoreCh + 1, emgScoreCh + 1, emg_ch_jumper(emgScoreCh));
   }
 #endif
   comms_begin();

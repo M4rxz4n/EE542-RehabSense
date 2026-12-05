@@ -43,3 +43,11 @@ bool        haptic_busy();
 const char *haptic_name(HapticPattern p);
 uint32_t    haptic_duration_ms(HapticPattern p);
 void        haptic_wait(uint32_t ms);  // delay() that keeps patterns playing
+
+// Motor routing, for bench tests (hm, h1u, h1f, h1b). Bit 0 = upper arm (driver #1,
+// main board, Wire), bit 1 = forearm (driver #2, second board over the FFC, Wire1).
+// Normal cues always play on both; a routed pattern goes back to both when it ends.
+enum : uint8_t { HM_UPPER = 1, HM_FORE = 2, HM_BOTH = 3 };
+void        haptic_play_on(HapticPattern p, uint8_t mask);   // stops what's playing, plays p now
+uint8_t     haptic_found_mask();      // which drivers answered at boot
+uint8_t     haptic_fault_mask();      // which of those report OVERCURRENT (shorted output)
