@@ -1,0 +1,91 @@
+{
+  "version": "1.0.0",
+  "trained_utc": "2026-12-06T14:15:12Z",
+  "data_source": "synthetic (rsml.simulate)",
+  "n_reps": 2160,
+  "n_subjects": 12,
+  "features": [
+    "peak_angle",
+    "rom_ratio",
+    "rest_angle",
+    "tempo_s",
+    "conc_s",
+    "ecc_s",
+    "conc_ecc_ratio",
+    "n_pushes",
+    "peak_vel",
+    "log_jerk",
+    "env_peak",
+    "env_mean_move",
+    "effort_per_deg",
+    "env_lead_s",
+    "env_conc_frac",
+    "env_vel_corr",
+    "act_frac",
+    "mdf_mean",
+    "mdf_drop",
+    "upper_dev_max",
+    "upper_dev_rise",
+    "trunk_max",
+    "trunk_rise",
+    "shoulder_only_max",
+    "upper_gyro_max",
+    "swing_ms",
+    "fore_upper_ratio",
+    "acc_peak"
+  ],
+  "classes": [
+    "clean",
+    "jerky",
+    "momentum",
+    "partial_range",
+    "shoulder_hike",
+    "trunk_lean"
+  ],
+  "fs_hz": 50.0,
+  "metrics": {
+    "classifier": "random_forest_small_mcu",
+    "test_subjects": [
+      "S01",
+      "S08",
+      "S09"
+    ],
+    "test_macro_f1_ml": 0.9,
+    "test_macro_f1_firmware": 0.636,
+    "test_accuracy_ml": 0.9,
+    "test_accuracy_firmware": 0.676,
+    "regressor": {
+      "ml_mae": 5.97,
+      "ml_spearman": 0.836,
+      "fw_mae": 15.92,
+      "fw_spearman": 0.515
+    },
+    "ablation_test_macro_f1": {
+      "all_features": 0.9,
+      "imu_only": 0.899,
+      "emg_only": 0.554
+    },
+    "cv_summary": {
+      "random_forest": {
+        "macro_f1_mean": 0.931,
+        "macro_f1_std": 0.019
+      },
+      "gradient_boosting": {
+        "macro_f1_mean": 0.928,
+        "macro_f1_std": 0.015
+      },
+      "random_forest_small_mcu": {
+        "macro_f1_mean": 0.925,
+        "macro_f1_std": 0.018
+      },
+      "logistic_regression": {
+        "macro_f1_mean": 0.896,
+        "macro_f1_std": 0.026
+      },
+      "firmware_rules": {
+        "macro_f1_mean": 0.645,
+        "macro_f1_std": 0.013
+      }
+    }
+  }
+}

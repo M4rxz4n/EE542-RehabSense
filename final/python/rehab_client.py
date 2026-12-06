@@ -51,6 +51,18 @@ import rehab_protocol as p
 import rehab_sinks
 
 
+def _two(x):
+    """Per-channel values as exactly two columns (ch A, ch B).
+
+    The CSV layout keeps both columns so logs from the one-channel prototype
+    and the two-channel PCB load the same way; a missing channel is blank.
+    Before this, the recorder indexed [1] / unpacked (a, b) on one-channel
+    frames, and the first status frame killed the drain task silently.
+    """
+    x = tuple(x) if isinstance(x, (tuple, list)) else (x,)
+    return (x + ("",) * 2)[:2]
+
+
 class Recorder:
     """Writes each stream to its own CSV. Flat files, easy to load."""
 
@@ -80,6 +92,9 @@ class Recorder:
                               "battery_mv", "rep_count", "clip_a", "clip_b",
                               "seq_oldest", "seq_newest", "gap_occurred"])
 
+        self._open("ml", ["t_us", "event", "fw_score", "fw_comp", "ml_label",
+                          "ml_confidence", "ml_score", "model_version"])
+
         self.frames = rehab_sinks.FrameLog(self.dir / "frames.bin")
         print(f"logging to {self.dir}")
 
@@ -93,8 +108,8 @@ class Recorder:
     def emg(self, fr: p.EmgFrame):
         us_per = 1_000_000 / p.EMG_SAMPLE_RATE_HZ
         w = self._writers["emg"]
-        for i, (a, b) in enumerate(fr.samples):
-            w.writerow([fr.seq + i, int(fr.t_us + i * us_per), a, b])
+        for i, sample in enumerate(fr.samples):
+            w.writerow([fr.seq + i, int(fr.t_us + i * us_per), *_two(sample)])
 
     def imu(self, fr: p.ImuFrame):
         us_per = 1_000_000 / p.IMU_SAMPLE_RATE_HZ
@@ -105,7 +120,7 @@ class Recorder:
 
     def features(self, fr: p.FeatureFrame):
         self._writers["features"].writerow(
-            [fr.seq, fr.t_us, *fr.envelope, *fr.mdf, fr.elbow_angle_deg,
+            [fr.seq, fr.t_us, *_two(fr.envelope), *_two(fr.mdf), fr.elbow_angle_deg,
              fr.upper_arm_dev_deg, fr.rep_state, fr.rep_count,
              fr.comp_flags, fr.sig_flags])
 
@@ -120,11 +135,17 @@ class Recorder:
              f"{rc.hold_steadiness:.3f}", f"{rc.peak_angle_deg:.1f}",
              rc.duration_ms, "|".join(rc.comp)])
 
+    def ml(self, t_us, event, rc, res):
+        self._writers["ml"].writerow(
+            [t_us, event, rc.score if rc else "", "|".join(rc.comp) if rc else "",
+             res["ml_label"], res["ml_confidence"],
+             "" if res["ml_score"] is None else res["ml_score"], res["model_version"]])
+
     def status(self, st: p.StatusFrame):
         self._writers["status"].writerow(
             [round(time.time(), 3), st.state_name, st.fault_name,
              st.battery_pct, st.battery_mv, st.rep_count,
-             st.clip_count[0], st.clip_count[1], st.seq_oldest, st.seq_newest,
+             *_two(st.clip_count), st.seq_oldest, st.seq_newest,
              int(st.gap_occurred)])
 
     def close(self):
@@ -134,8 +155,12 @@ class Recorder:
 
 
 class Session:
-    def __init__(self, rec: Recorder, mqtt=None, buf=None):
+    def __init__(self, rec: Recorder, mqtt=None, buf=None, ml=None):
         self.rec = rec
+        # rsml.live.LiveRepScorer, or None. A second opinion only: the device
+        # stays authoritative for counts, scores and haptics (PRD 5.9).
+        self.ml = ml
+        self.ml_results: list[dict] = []
         self.mqtt = mqtt
         self.buf = buf                      # rehab_plot.LiveBuffer, or None
         self.queue: asyncio.Queue = asyncio.Queue(maxsize=4096)
@@ -164,8 +189,19 @@ class Session:
             self.gaps += 1
 
     async def drain(self, client):
+        # One bad frame must never end the session: an exception escaping this
+        # loop kills the task silently and every later frame piles up in the
+        # queue (that is how the one-channel recorder bug hid).
         while True:
             uuid, raw = await self.queue.get()
+            try:
+                await self._handle(client, uuid, raw)
+            except Exception as exc:                    # noqa: BLE001
+                self.bad_frames += 1
+                if self.bad_frames < 5:
+                    print(f"  ! error handling frame on {uuid[-4:]}: {exc!r}")
+
+    async def _handle(self, client, uuid, raw):
             self.rec.frames.write(uuid, raw)
 
             if uuid == p.UUID_STATUS:
@@ -174,7 +210,7 @@ class Session:
                 except p.ProtocolError as exc:
                     self.bad_frames += 1
                     print(f"  ! malformed status: {exc}")
-                    continue
+                    return
                 self.counts["status"] += 1
                 self.last_status = st
                 self.rec.status(st)
@@ -182,7 +218,7 @@ class Session:
                     self.mqtt.status(st)
                 if self.buf:
                     self.buf.status(st)
-                continue
+                return
 
             if uuid == p.UUID_BACKFILL:
                 self.counts["backfill"] += 1
@@ -193,7 +229,7 @@ class Session:
                 self.bad_frames += 1
                 if self.bad_frames < 5:
                     print(f"  ! malformed frame: {exc}")
-                continue
+                return
 
             if isinstance(fr, p.EmgFrame):
                 self.counts["emg"] += 1
@@ -207,10 +243,18 @@ class Session:
             elif isinstance(fr, p.ImuFrame):
                 self.counts["imu"] += 1
                 self.rec.imu(fr)
+                if self.ml:
+                    us_per = 1_000_000 / p.IMU_SAMPLE_RATE_HZ
+                    for i, (upper, fore) in enumerate(fr.samples):
+                        self.ml.on_imu(fr.t_us + i * us_per,
+                                       upper[0], upper[1], fore[0], fore[1])
 
             elif isinstance(fr, p.FeatureFrame):
                 self.counts["features"] += 1
                 self.rec.features(fr)
+                if self.ml:
+                    self.ml.on_features(fr.t_us, fr.elbow_angle_deg, fr.envelope[0],
+                                        fr.mdf[0], fr.upper_arm_dev_deg, fr.rep_state)
                 if self.buf:
                     self.buf.feature(fr)
                 self._print_live(fr)
@@ -225,6 +269,8 @@ class Session:
                 if fr.event == p.Event.REP_COMPLETE:
                     self._on_rep(fr)
                 self._print_event(fr)
+                if self.ml and fr.event in (p.Event.REP_COMPLETE, p.Event.REP_ABANDONED):
+                    self._on_ml(fr)
 
     def _on_rep(self, fr: p.EventFrame):
         """Unpack the repetition record the device scored. If the payload is
@@ -241,6 +287,18 @@ class Session:
             self.mqtt.rep(rc, fr.t_us)
         if self.buf:
             self.buf.rep(rc)
+
+    def _on_ml(self, fr: p.EventFrame):
+        rc = self.results[-1] if (fr.event == p.Event.REP_COMPLETE and self.results) else None
+        res = self.ml.on_rep_event(fr.t_us, rc.score if rc else None,
+                                   "|".join(rc.comp) if rc else fr.name)
+        if res is None:
+            return
+        self.ml_results.append(res)
+        self.rec.ml(fr.t_us, fr.name, rc, res)
+        conf = "uncertain" if res["ml_low_confidence"] else f"{res['ml_confidence']:.0%}"
+        score = f"  ml score {res['ml_score']:.0f}" if res["ml_score"] is not None else ""
+        print(f"\n  ML: {res['ml_label']:<14} ({conf}){score}  - {res['ml_reason']}")
 
     def _track_seq(self, fr: p.EmgFrame):
         n = len(fr.samples)
@@ -263,8 +321,9 @@ class Session:
         if self.counts["features"] % 10:      # ~5 Hz
             return
         state = p.RepState(fr.rep_state).name if fr.rep_state < 5 else "?"
+        tri = f"tri {fr.envelope[1]:5.2f}  " if len(fr.envelope) > 1 else ""
         print(f"\r  {fr.elbow_angle_deg:6.1f} deg  "
-              f"bi {fr.envelope[0]:5.2f}  tri {fr.envelope[1]:5.2f}  "
+              f"bi {fr.envelope[0]:5.2f}  {tri}"
               f"MDF {fr.mdf[0]:5.1f} Hz  {state:<14} reps {fr.rep_count:3d} ",
               end="", flush=True)
 
@@ -308,6 +367,10 @@ class Session:
             print(f"  reps      {len(scores)} "
                   f"(mean score {sum(scores) / len(scores):.0f}, "
                   f"{flagged} with compensation)")
+        if self.ml_results:
+            from collections import Counter
+            c = Counter(r["ml_label"] for r in self.ml_results)
+            print("  ml        " + ", ".join(f"{k} {v}" for k, v in c.most_common()))
         if self.mqtt:
             print(f"  mqtt      {self.mqtt.published} published, "
                   f"{self.mqtt.failed} failed, "
@@ -362,8 +425,17 @@ async def run(args):
         import rehab_plot
         buf = rehab_plot.LiveBuffer()
 
+    ml = None
+    if args.ml:
+        # Lazy import: scikit-learn is only needed when --ml is asked for.
+        from rsml.live import LiveRepScorer
+        ml = LiveRepScorer(args.ml, target_angle=args.target_angle,
+                           ready_state=int(p.RepState.READY))
+        print(f"ML second opinion on: {args.ml} (v{ml.model.version}, "
+              f"{len(ml.model.features)} features, classes {ml.model.classes})")
+
     rec = Recorder(pathlib.Path(args.outdir))
-    sess = Session(rec, mqtt=mqtt, buf=buf)
+    sess = Session(rec, mqtt=mqtt, buf=buf, ml=ml)
     stop = asyncio.Event()
     tasks = []
     if sim is not None:
@@ -479,6 +551,13 @@ def main():
     ap.add_argument("--outdir", default="logs", help="log directory")
     ap.add_argument("--note", default="", help="free text stored in the manifest")
 
+    ap.add_argument("--ml", nargs="?", metavar="MODEL", default=None,
+                    const="rsml_models/real/rehabsense_rep_model.joblib",
+                    help="score every repetition with the ML model as well "
+                         "(default model: trained on the team's recordings)")
+    ap.add_argument("--target-angle", type=float, default=110.0,
+                    help="therapist target angle the ML model scores against "
+                         "(keep equal to the device's target_angle)")
     ap.add_argument("--sim", action="store_true",
                     help="run against the simulated device, no hardware needed")
     ap.add_argument("--speed", type=float, default=1.0,

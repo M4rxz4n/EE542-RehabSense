@@ -50,7 +50,7 @@ class LiveBuffer:
         self.t.append(fr.t_us / 1e6)
         self.angle.append(fr.elbow_angle_deg)
         self.env_a.append(fr.envelope[0] * 100.0)
-        self.env_b.append(fr.envelope[1] * 100.0)
+        self.env_b.append(fr.envelope[1] * 100.0 if len(fr.envelope) > 1 else 0.0)
         self.rep_state = fr.rep_state
         self.rep_count = fr.rep_count
         self.comp_flags = fr.comp_flags

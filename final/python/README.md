@@ -30,6 +30,40 @@ python3 rehab_client.py --mqtt          # publish reps to the backend topics
 | `rehab_plot.py` | Optional live view. |
 | `test_protocol.py`, `test_grading.py`, `test_sim_session.py` | Run them with `./run_tests.sh`. |
 
+## ML second opinion (`--ml`)
+
+Every repetition can also be scored by the learned model from the RehabSense ML
+pipeline. The device stays authoritative for counts, scores and haptics: the
+ML label is printed next to the firmware score and logged to `ml.csv`.
+
+```
+pip install scikit-learn scipy joblib pandas      # only needed for --ml
+
+python3 rehab_client.py --sim --speed 20 --start --ml           # model trained on the team's recordings
+python3 rehab_client.py --ml rsml_models/synthetic/rehabsense_rep_model.joblib --target-angle 110
+```
+
+| Model | Trained on | Uses | Labels |
+|---|---|---|---|
+| `rsml_models/real/` (default) | 185 reps from the saved sessions (one volunteer) | angle + EMG, 17 features | clean, form_flagged, low_biceps, partial_range |
+| `rsml_models/synthetic/` | 2,160 simulated reps | angle + EMG + IMU, 28 features | clean, shoulder_hike, trunk_lean, momentum, partial_range, jerky |
+
+Keep `--target-angle` equal to the device's `target_angle`: range features are
+measured against it. `rsml/` is a copy of the runtime part of the ML pipeline
+(features, live window builder, predictor); retrain in the ML project and copy
+the new `.joblib` here.
+
+## Fixed: the client dropped everything from a one-channel device
+
+`Recorder` indexed `clip_count[1]`, unpacked `(a, b)` from EMG samples and
+spread a one-element envelope into two columns. Since `EMG_N_CHANNELS = 1`, the
+first status frame raised `IndexError` inside the drain task, the task died
+silently, and `rehab_client.py --sim` (and the real sleeve) logged 0 features
+while the queue overflowed. The recorder now writes channel B blank when it is
+absent, `_print_live` and `rehab_plot` no longer assume a triceps channel, and
+the drain loop counts a failing frame instead of dying. Pinned by
+`test_client_single_channel.py` (`./run_tests.sh client`).
+
 ## Two things to know before changing anything
 
 **The notification callback only enqueues.** Parsing, recording and plotting

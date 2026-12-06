@@ -6,6 +6,7 @@
 #   ./run_tests.sh protocol     wire format only
 #   ./run_tests.sh grading      the Python mirror of grading.c
 #   ./run_tests.sh session      host against the simulated device
+#   ./run_tests.sh client       the client's own recorder, one channel, + ML
 #
 # On Windows run this from Git Bash, or run the python3 lines directly.
 #
@@ -26,6 +27,12 @@ run_grading() {
     python3 test_grading.py
 }
 
+run_client() {
+    echo
+    echo "=== the client's recorder on a one-channel device (+ ML if installed) ==="
+    python3 test_client_single_channel.py
+}
+
 run_session() {
     echo
     echo "=== host against the simulated device ==="
@@ -36,5 +43,6 @@ case "${1:-all}" in
     protocol) run_protocol ;;
     grading)  run_grading ;;
     session)  run_session ;;
-    *)        run_protocol; run_grading; run_session ;;
+    client)   run_client ;;
+    *)        run_protocol; run_grading; run_session; run_client ;;
 esac
