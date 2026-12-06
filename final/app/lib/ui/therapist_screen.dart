@@ -408,8 +408,8 @@ class _PrescriptionCard extends StatelessWidget {
               'on set ${s.currentSetNumber}', true),
           _row(
             'Pace window',
-            '${s.effectiveTempoMinS.toStringAsFixed(0)}'
-                '–${s.effectiveTempoMaxS.toStringAsFixed(0)} s',
+            '${(s.effectiveTempoMinS % 1 == 0 ? s.effectiveTempoMinS.toStringAsFixed(0) : s.effectiveTempoMinS.toStringAsFixed(1))}'
+                '–${(s.effectiveTempoMaxS % 1 == 0 ? s.effectiveTempoMaxS.toStringAsFixed(0) : s.effectiveTempoMaxS.toStringAsFixed(1))} s',
             counted.isEmpty ? '–' : '$onPace of ${counted.length} inside',
             counted.isNotEmpty && onPace >= counted.length * 0.7,
           ),

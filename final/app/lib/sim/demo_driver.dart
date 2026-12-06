@@ -117,6 +117,12 @@ class DemoDriver {
   bool _repShoulder = false;
   bool _repIsPassive = false;
   bool _repIsPartial = false;
+  // Each scripted case plays once per set. A passive swing or a partial is
+  // not counted, so the "next" rep keeps the same number; without these the
+  // driver replayed the passive swing at rep 4 forever and never reached the
+  // shoulder hike, the partial or the fatigue cue.
+  bool _passiveShown = false;
+  bool _partialShown = false;
   int _velocityPeaks = 2;
 
   final CalibRecord _calibRecord = CalibRecord(
@@ -505,6 +511,8 @@ class DemoDriver {
     _repCount = 0;
     _mdf = 96.0;
     _fatigueWarned = false;
+    _passiveShown = false;
+    _partialShown = false;
     _baseline.clear();
     _phase = _Phase.ready;
     _phaseElapsedMs = 0;
@@ -525,12 +533,12 @@ class DemoDriver {
     _repShoulder = next % 5 == 0;
     // One passive swing partway in: the angle rises with the biceps quiet,
     // so no rep starts at all. Demo item 4.
-    _repIsPassive = next == 4;
+    _repIsPassive = next == 4 && !_passiveShown;
     // And one honest attempt that stops short of the criterion. It is
     // reported and not counted, which is the case a patient most needs to see
     // handled gracefully — nothing at all after a hard attempt reads as a
     // broken device.
-    _repIsPartial = next == 7;
+    _repIsPartial = next == 7 && !_partialShown;
     _velocityPeaks = 2 + (_repShoulder ? 2 : 0) + _rng.nextInt(2);
     _repPeak = 0;
   }
@@ -649,6 +657,7 @@ class DemoDriver {
             _say('#   It looked like the arm was lifted for you. Lift it with '
                 'your biceps.');
             _repIsPassive = false;
+            _passiveShown = true;
             _prepareRep();
             _phase = _Phase.ready;
           } else if (_repIsPartial) {
@@ -667,6 +676,7 @@ class DemoDriver {
             _say('#   That one didn\'t quite reach the target. Rest a moment '
                 'if you need to.');
             _repIsPartial = false;
+            _partialShown = true;
             _prepareRep();
             _phase = _Phase.ready;
           } else {

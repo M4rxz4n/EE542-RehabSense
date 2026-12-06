@@ -338,9 +338,14 @@ class _SessionScreenState extends State<SessionScreen> {
                 title: 'Highest angle reached in each rep',
                 subtitle: 'One bar per counted rep, in order. Tap a bar to '
                     'find it on the charts above.',
-                legend: const [
-                  LegendItem('Reached the full target', RehabColors.good),
-                  LegendItem('Counted, below the target', RehabColors.warn),
+                // Matches PeakAngleBars: flagged reps are orange whatever
+                // their height; unflagged ones are green, paler when they
+                // passed the counting line but not the full target.
+                legend: [
+                  const LegendItem('Reached the full target', RehabColors.good),
+                  LegendItem('Counted, below the target',
+                      RehabColors.good.withValues(alpha: 0.62)),
+                  const LegendItem('Flagged for form', RehabColors.warn),
                 ],
                 child: PeakAngleBars(
                   reps: v.counted,
@@ -604,8 +609,8 @@ class _SummaryTiles extends StatelessWidget {
             label: 'On pace',
             value: onPacePct == null ? '–' : onPacePct.toStringAsFixed(0),
             unit: onPacePct == null ? null : '%',
-            detail: '${v.config.tempoMinS.toStringAsFixed(0)}'
-                '–${v.config.tempoMaxS.toStringAsFixed(0)} s per rep',
+            detail: '${(v.config.tempoMinS % 1 == 0 ? v.config.tempoMinS.toStringAsFixed(0) : v.config.tempoMinS.toStringAsFixed(1))}'
+                '–${(v.config.tempoMaxS % 1 == 0 ? v.config.tempoMaxS.toStringAsFixed(0) : v.config.tempoMaxS.toStringAsFixed(1))} s per rep',
             grade: onPacePct == null
                 ? TileGrade.neutral
                 : onPacePct >= 70

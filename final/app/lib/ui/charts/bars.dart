@@ -257,8 +257,8 @@ class _DurationBarsPainter extends CustomPainter {
 
     frame.paintGrid(canvas, yLabel: (v) => '${v.toStringAsFixed(0)}s');
     frame.paintBand(canvas, tempoMinS, tempoMaxS, RehabColors.good,
-        label: 'ideal ${tempoMinS.toStringAsFixed(0)}'
-            '–${tempoMaxS.toStringAsFixed(0)} s');
+        label: 'ideal ${(tempoMinS % 1 == 0 ? tempoMinS.toStringAsFixed(0) : tempoMinS.toStringAsFixed(1))}'
+            '–${(tempoMaxS % 1 == 0 ? tempoMaxS.toStringAsFixed(0) : tempoMaxS.toStringAsFixed(1))} s');
 
     final slot = frame.plot.width / reps.length;
     final barW = math.max(2.0, math.min(slot - 2, 26.0));
