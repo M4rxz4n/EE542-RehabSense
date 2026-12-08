@@ -1,0 +1,4 @@
+[    0.000] # [logger] started, label=p1_imu_main
+[    0.013] # [logger] connected to /dev/cu.usbmodem2101
+[   11.545] # [logger] reset board
+[  129.696] # [logger] session closed

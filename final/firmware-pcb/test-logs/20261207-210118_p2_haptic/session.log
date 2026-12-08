@@ -1,0 +1,61 @@
+[    0.000] # [logger] started, label=p2_haptic
+[    0.003] # [logger] connected to /dev/cu.usbmodem2101
+[    0.103] ESP-ROM:esp32s3-20210327
+[    0.103] Build:Mar 27 2021
+[    0.103] rst:0x15 (USB_UART_CHIP_RESET),boot:0xb (SPI_FAST_FLASH_BOOT)
+[    0.103] Saved PC:0x40378002
+[    0.103] SPIWP:0xee
+[    0.103] mode:DIO, clock div:1
+[    0.103] load:0x3fce2820,len:0x10cc
+[    0.104] load:0x403c8700,len:0xc2c
+[    0.104] load:0x403cb700,len:0x30b0
+[    0.104] entry 0x403c88b8
+[    0.104] 
+[    0.104] # RehabSense bring-up 2: haptic
+[    0.209] # Bus 0 / main board (U5): DRV2605L OK (status 0xE0, device id 7)
+[    0.209] # Bus 1 / second board: DRV2605L OK (status 0xE0, device id 7)
+[    0.945] # Bus 0 / main board diagnostic: PASS - motor connected, not shorted (status 0xE0, 731 ms)
+[    1.459] # Bus 1 / second board diagnostic: PASS - motor connected, not shorted (status 0xE0, 616 ms)
+[    1.459] # Start-up buzz on bus 0 (main board)...
+[    2.495] # after buzz STATUS 0xE0: device id 7, no faults
+[    3.013] # Start-up buzz on bus 1 (second board)...
+[    4.049] # after buzz STATUS 0xE0: device id 7, no faults
+[    4.050] # Commands: b, s, x, 1..9, e<n>, a; prefix ! for bus 1
+[   16.726] # [logger] reset board
+[   17.037] ESP-ROM:esp32s3-20210327
+[   17.037] Build:Mar 27 2021
+[   17.037] rst:0x15 (USB_UART_CHIP_RESET),boot:0xb (SPI_FAST_FLASH_BOOT)
+[   17.038] Saved PC:0x40378002
+[   17.038] SPIWP:0xee
+[   17.038] mode:DIO, clock div:1
+[   17.038] load:0x3fce2820,len:0x10cc
+[   17.038] load:0x403c8700,len:0xc2c
+[   17.038] load:0x403cb700,len:0x30b0
+[   17.038] entry 0x403c88b8
+[   17.038] 
+[   17.038] # RehabSense bring-up 2: haptic
+[   17.038] # Bus 0 / main board (U5): DRV2605L OK (status 0xE0, device id 7)
+[   17.038] # Bus 1 / second board: DRV2605L OK (status 0xE0, device id 7)
+[   17.663] # Bus 0 / main board diagnostic: PASS - motor connected, not shorted (status 0xE0, 726 ms)
+[   18.180] # Bus 1 / second board diagnostic: PASS - motor connected, not shorted (status 0xE0, 616 ms)
+[   18.180] # Start-up buzz on bus 0 (main board)...
+[   19.225] # after buzz STATUS 0xE0: device id 7, no faults
+[   19.744] # Start-up buzz on bus 1 (second board)...
+[   20.676] # after buzz STATUS 0xE0: device id 7, no faults
+[   20.676] # Commands: b, s, x, 1..9, e<n>, a; prefix ! for bus 1
+[   29.595] > x
+[   30.416] # Bus 0 / main board diagnostic: PASS - motor connected, not shorted (status 0xE0, 730 ms)
+[   46.634] > !x
+[   47.260] # Bus 1 / second board diagnostic: PASS - motor connected, not shorted (status 0xE0, 611 ms)
+[   61.665] > !x
+[   62.281] # Bus 1 / second board diagnostic: PASS - motor connected, not shorted (status 0xE0, 616 ms)
+[   71.602] > b
+[   71.704] # buzz 1 s
+[   72.630] # after buzz STATUS 0xE0: device id 7, no faults
+[   84.121] > b
+[   84.223] # buzz 1 s
+[   85.156] # after buzz STATUS 0xE0: device id 7, no faults
+[  100.834] > !b
+[  100.939] # buzz 1 s
+[  101.873] # after buzz STATUS 0xE0: device id 7, no faults
+[  162.880] # [logger] session closed

@@ -1,0 +1,13 @@
+[    0.000] # [logger] started, label=p1_ffc
+[    0.003] # [logger] connected to /dev/cu.usbmodem2101
+[    0.108] ESP-ROM:esp32s3-20210327
+[    0.108] Build:Mar 27 2021
+[    0.108] rst:0x15 (USB_UART_CHIP_RESET),boot:0x2b (SPI_FAST_FLASH_BOOT)
+[    0.108] Saved PC:0x40378002
+[    0.108] SPIWP:0xee
+[    0.108] mode:DIO, clock div:1
+[    0.108] load:0x3fce2820,len:0x10cc
+[    0.108] load:0x403c8700,len:0xc2c
+[    0.108] load:0x403cb700,len:0x30b0
+[    0.108] entry 0x403c88b8
+[   67.908] # [logger] session closed

@@ -1,0 +1,181 @@
+[    0.000] # [logger] started, label=p5_ble
+[    0.002] # [logger] connected to /dev/cu.usbmodem2101
+[    0.108] # Haptic driver #2 found on GPIO7/8: both motors active
+[    0.837] # EMG front end: CH1 (Tri-Electrode1, GPIO3) sits at 1480 mV, CH2 (Tri-Electrode2, GPIO9) at 1346 mV (expect ~1500 = ampref)
+[    0.837] # EMG scoring channel: CH2 (Tri-Electrode2). Type ec1 / ec2 to change, then recalibrate.
+[    0.942] # BLE: transmit power 0 dBm (tx<dBm> to change, e.g. tx-6)
+[    0.942] # Bluetooth advertising as "RehabSense"
+[    0.942] # Upper IMU, forearm IMU and haptic driver OK
+[    0.942] # Commands (type, then Enter):
+[    0.943] #   c   calibrate: 3 steps, type n (or press BOOT) to move to the next step,
+[    0.943] #       then g to start the reps
+[    0.943] #   r   new session (counts and sets to zero)
+[    0.943] #   b   guided pace on/off (UP tick, HOLD steady buzz, DOWN double tick)
+[    0.943] #   t?  show target and saved progress   t100  therapist: set and lock target to 100 deg
+[    0.943] #   tl  lock / unlock the target          tr    clear saved progress
+[    0.943] #   z   re-zero: hold the arm straight 2 s (no EMG steps)
+[    0.943] #   e   EMG signal-quality test (3 s relaxed, 3 s squeeze)
+[    0.943] #   tx?  Bluetooth transmit power      tx-6  set it in dBm (-24 to 20)
+[    0.943] #   ec1 / ec2  score EMG from Tri-Electrode1 (GPIO3) / Tri-Electrode2 (GPIO9), then c   ec?  show
+[    0.943] #   er10  raw 1 kHz EMG, both channels, 10 s (1-60) as R,... CSV   erb10  same with motor bursts
+[    0.943] #   ir10  IMUs + angle + EMG at 100 Hz, 10 s (1-120) as I,... CSV (any key stops)
+[    0.943] #   p   plotter output on/off ?   this help   i   status and settings
+[    0.943] #   (Bluetooth: the app or session viewer can send any of these commands)
+[    0.943] #   l   detailed logging on/off (adds t, vel, state, reps, a3, on = biceps working,
+[    0.943] #       ug = upper-arm turn rate, tilt = upper-arm tilt)
+[    0.943] #   h1  rep counted (1 click)          h2  rep flagged (3 pulses)
+[    0.943] #   h3  set complete (2 short + long)  h4  rest now (1 s ramp)
+[    0.943] #   h5  fault (2 long)                 h6  tick (40 ms)
+[    0.943] #   h7  set complete (long)            h8  countdown start (single)
+[    0.943] #   h9  ready, 10 s left (double)      h10 rep start (long)
+[    0.943] #   h11 pace: hold (steady buzz)       h12 pace: down (double tick)
+[    0.943] #   ha  play all, 1.5 s apart          h0  stop
+[    0.943] #   hm  which motors answered          add u / f / b to pick a motor: h1u upper, h1f forearm, h1b both
+[    0.943] #   hx  blind test: play a random pattern   h?  reveal which one it was
+[    1.257] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[    5.301] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[    9.351] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   13.303] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   17.342] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   21.379] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   25.323] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   29.358] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   33.405] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   37.357] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   41.422] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   45.374] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   49.418] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   53.457] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   57.404] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   57.610] > tx20
+[   57.712] # BLE transmit power now 20 dBm (asked 20)
+[   61.452] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   63.631] > tx?
+[   63.734] # BLE transmit power: 20 dBm
+[   65.393] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   69.441] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   73.481] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   77.520] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   81.471] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   83.237] # BLE: connected 84:2f:57:01:44:e2, MTU 23
+[   84.172] # BLE: disconnected, reason 0x208
+[   85.525] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   87.703] # BLE: connected 84:2f:57:01:44:e2, MTU 23
+[   88.637] # BLE: disconnected, reason 0x208
+[   89.475] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   91.970] # BLE: connected 84:2f:57:01:44:e2, MTU 23
+[   92.905] # BLE: disconnected, reason 0x208
+[   93.531] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[   97.561] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  100.771] > tx20
+[  100.877] # BLE transmit power now 20 dBm (asked 20)
+[  101.493] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  104.707] > tx?
+[  104.811] # BLE transmit power: 20 dBm
+[  105.534] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  109.579] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  113.612] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  117.566] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  121.603] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  125.549] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  129.586] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  133.630] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  137.663] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  141.584] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  145.629] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  149.677] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  153.711] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  157.649] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  161.687] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  165.728] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  169.751] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  173.688] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  177.730] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  181.766] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  185.717] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  189.761] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  193.807] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  197.749] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  201.795] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  205.839] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  209.765] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  213.824] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  217.874] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  221.810] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  225.849] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  229.903] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  233.859] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  237.908] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  241.862] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  245.913] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  249.861] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  253.920] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  257.958] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  261.895] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  265.946] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  269.982] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  273.926] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  277.967] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  282.024] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  285.961] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  290.003] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  294.061] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  298.000] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  302.054] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  306.090] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  310.024] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  314.068] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  318.021] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  322.067] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  326.116] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  330.058] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  334.094] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  338.154] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  342.094] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  346.144] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  350.100] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  354.150] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  358.215] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  362.143] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  366.184] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  370.243] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  374.180] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  378.245] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  382.179] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  386.228] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  390.287] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  394.241] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  398.295] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  402.327] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  406.255] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  410.310] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  414.349] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  418.281] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  422.311] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  426.368] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  426.679] > txtxtx0
+[  426.784] # BLE transmit power now 0 dBm (asked 0)
+[  430.310] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  434.367] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  438.318] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  442.344] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  446.381] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  450.400] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  454.360] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  458.401] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  462.449] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  466.480] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  470.419] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  474.462] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  478.517] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  482.454] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  486.505] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  490.453] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  494.504] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  498.543] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  502.479] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  506.526] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  510.584] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  514.519] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  518.563] # Waiting to calibrate. Put the sleeve on, sit comfortably, then type c (or press BOOT).
+[  521.982] # [logger] session closed
