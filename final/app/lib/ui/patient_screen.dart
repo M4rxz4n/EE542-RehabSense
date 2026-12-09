@@ -93,6 +93,10 @@ class _PatientScreenState extends State<PatientScreen>
           child: Column(
             children: [
               _SessionBar(state: state),
+              if (state.unreadPatientMessage != null)
+                _TherapistMessage(state: state),
+              if (state.patientNote.isNotEmpty)
+                _TherapistNote(text: state.patientNote),
               if (state.autoPaused) _PausedBanner(state: state),
               if (state.isResting) _RestingBanner(state: state),
               Expanded(
@@ -800,6 +804,73 @@ class _SessionBar extends StatelessWidget {
   }
 }
 
+/// A message from the Therapist tab, in big type, until the patient taps
+/// Got it — the viewer's message bar on its Patient screen.
+class _TherapistMessage extends StatelessWidget {
+  const _TherapistMessage({required this.state});
+
+  final SessionState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = state.unreadPatientMessage!;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+      decoration: BoxDecoration(
+        color: RehabColors.actual.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: RehabColors.actual.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('FROM YOUR THERAPIST',
+              style: RehabText.label.copyWith(color: RehabColors.actual)),
+          const SizedBox(height: 6),
+          Text(m.text,
+              style: const TextStyle(
+                fontSize: 24,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
+                color: RehabColors.ink,
+              )),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: () => state.acknowledgePatientMessage(m.id),
+              child: const Text('Got it'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The standing note from the therapist, shown for the whole session.
+class _TherapistNote extends StatelessWidget {
+  const _TherapistNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: RehabColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text('Your therapist says: $text',
+          style: RehabText.body.copyWith(fontSize: 15, color: RehabColors.ink)),
+    );
+  }
+}
+
 class _PausedBanner extends StatelessWidget {
   const _PausedBanner({required this.state});
 
@@ -853,9 +924,10 @@ class _RestingBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Resting between sets. Let your arm relax — curls during the '
-              'rest are not counted. Start set when you are ready to skip '
-              'ahead.',
+              'Set ${state.currentSetNumber} of ${state.effectiveSetCount} '
+              'done. Let your arm relax — curls during the rest are not '
+              'counted. Skip the rest when you are ready for set '
+              '${state.currentSetNumber + 1}.',
               style: RehabText.body.copyWith(fontSize: 13),
             ),
           ),
@@ -1016,8 +1088,13 @@ class _Controls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final live = state.linkState.isLive;
-    final running = state.sessionRequested;
     final calibrated = state.isCalibrated;
+    final resting = state.isResting;
+    final done = state.isSessionDone;
+    // During a rest the one button skips it, never stops the session: a
+    // patient tapping the big button between sets must not end up back on
+    // set 1. After the last set it starts a new session.
+    final running = state.sessionRequested && !done && !resting;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -1048,17 +1125,21 @@ class _Controls extends StatelessWidget {
                 child: FilledButton(
                   onPressed: !live
                       ? null
-                      : (running ? state.stopSession : state.startSession),
+                      : resting
+                          ? state.skipRest
+                          : (running ? state.stopSession : state.startSession),
                   style: FilledButton.styleFrom(
                     backgroundColor:
                         running ? RehabColors.bad : RehabColors.actual,
                     foregroundColor: RehabColors.bg,
                   ),
-                  child: Text(running
-                      ? 'Stop set'
-                      : state.isResting
-                          ? 'Skip the rest'
-                          : 'Start set'),
+                  child: Text(resting
+                      ? 'Skip the rest'
+                      : running
+                          ? 'Stop set'
+                          : done
+                              ? 'Start a new session'
+                              : 'Start set'),
                 ),
               ),
             ],

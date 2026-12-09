@@ -54,6 +54,7 @@ class SessionSummary {
     required this.patientId,
     required this.startedAt,
     required this.note,
+    this.therapistNotes = '',
     required this.source,
     required this.countedCount,
     required this.partialCount,
@@ -79,6 +80,9 @@ class SessionSummary {
   final String patientId;
   final DateTime startedAt;
   final String note;
+
+  /// The therapist's clinical notes, for the Therapist tab's session history.
+  final String therapistNotes;
   final SessionSource source;
 
   final int countedCount;
@@ -106,6 +110,7 @@ class SessionSummary {
         patientId: s.patientId,
         startedAt: s.startedAt,
         note: s.note,
+        therapistNotes: s.therapistNotes,
         source: s.source,
         countedCount: s.countedCount,
         partialCount: s.partialCount,
@@ -139,6 +144,7 @@ class SessionSummary {
         'patient_id': patientId,
         'started_at': startedAt.toIso8601String(),
         'note': note,
+        if (therapistNotes.isNotEmpty) 'therapist_notes': therapistNotes,
         'source': source.name,
         'counted': countedCount,
         'partial': partialCount,
@@ -166,6 +172,7 @@ class SessionSummary {
         startedAt: DateTime.tryParse(j['started_at'] as String? ?? '') ??
             DateTime.now(),
         note: j['note'] as String? ?? '',
+        therapistNotes: j['therapist_notes'] as String? ?? '',
         source: SessionSource.values.firstWhere(
           (s) => s.name == j['source'],
           orElse: () => SessionSource.live,
@@ -244,6 +251,11 @@ class SessionStore extends ChangeNotifier {
   File _patientsFile(Directory d) =>
       File('${d.parent.path}/patients.json');
 
+  /// Notes that outlive a session: the note shown to the patient, and the
+  /// therapist's draft notes for the session in progress. One small file
+  /// beside the patient list, keyed by patient id.
+  File _notesFile(Directory d) => File('${d.parent.path}/notes.json');
+
   /// Read the directory and rebuild the index.
   ///
   /// A file that will not parse is skipped and counted, never fatal: a half
@@ -251,6 +263,25 @@ class SessionStore extends ChangeNotifier {
   Future<void> load() async {
     try {
       final d = await _directory();
+
+      final nf = _notesFile(d);
+      if (await nf.exists()) {
+        try {
+          final raw = jsonDecode(await nf.readAsString());
+          if (raw is Map) {
+            for (final e in raw.entries) {
+              final v = e.value;
+              if (v is! Map) continue;
+              final pn = v['patient_note'];
+              final sd = v['session_draft'];
+              if (pn is String && pn.isNotEmpty) _patientNotes['${e.key}'] = pn;
+              if (sd is String && sd.isNotEmpty) _sessionDrafts['${e.key}'] = sd;
+            }
+          }
+        } catch (_) {
+          // A corrupt notes file costs the notes, never the sessions.
+        }
+      }
 
       final pf = _patientsFile(d);
       if (await pf.exists()) {
@@ -384,6 +415,78 @@ class SessionStore extends ChangeNotifier {
   void selectPatient(String id) {
     currentPatientId = id;
     notifyListeners();
+  }
+
+  // ── Notes for the patient, and the therapist's session draft ─────────
+  //
+  // The viewer kept both in browser storage. Here they are per patient, so
+  // a clinic sharing one phone never shows one person another's note.
+
+  final Map<String, String> _patientNotes = {};
+  final Map<String, String> _sessionDrafts = {};
+  Timer? _notesSave;
+
+  /// Shown at the top of the patient's Exercise screen.
+  String patientNoteFor(String patientId) => _patientNotes[patientId] ?? '';
+  String get currentPatientNote => patientNoteFor(currentPatientId);
+
+  /// The therapist's clinical notes for the session in progress. Saved into
+  /// the session record when it is saved, then cleared.
+  String sessionDraftFor(String patientId) => _sessionDrafts[patientId] ?? '';
+  String get currentSessionDraft => sessionDraftFor(currentPatientId);
+
+  void setPatientNote(String patientId, String text) {
+    final t = text.length > 300 ? text.substring(0, 300) : text;
+    if (t.trim().isEmpty) {
+      _patientNotes.remove(patientId);
+    } else {
+      _patientNotes[patientId] = t;
+    }
+    _scheduleNotesSave();
+    notifyListeners();
+  }
+
+  /// No notifyListeners: this changes on every keystroke and nothing but the
+  /// text field showing it needs to know.
+  void setSessionDraft(String patientId, String text) {
+    final t = text.length > 2000 ? text.substring(0, 2000) : text;
+    if (t.trim().isEmpty) {
+      _sessionDrafts.remove(patientId);
+    } else {
+      _sessionDrafts[patientId] = t;
+    }
+    _scheduleNotesSave();
+  }
+
+  void clearSessionDraft(String patientId) {
+    _sessionDrafts.remove(patientId);
+    _scheduleNotesSave();
+    notifyListeners();
+  }
+
+  /// Written a moment after the last change rather than on every keystroke.
+  void _scheduleNotesSave() {
+    _notesSave?.cancel();
+    _notesSave = Timer(const Duration(milliseconds: 700), () {
+      unawaited(_saveNotes());
+    });
+  }
+
+  Future<void> _saveNotes() async {
+    try {
+      final d = await _directory();
+      final ids = {..._patientNotes.keys, ..._sessionDrafts.keys};
+      final out = {
+        for (final id in ids)
+          id: {
+            if (_patientNotes[id] != null) 'patient_note': _patientNotes[id],
+            if (_sessionDrafts[id] != null) 'session_draft': _sessionDrafts[id],
+          },
+      };
+      await _notesFile(d).writeAsString(jsonEncode(out), flush: true);
+    } catch (e) {
+      lastError = 'Could not save the notes: $e';
+    }
   }
 
   // ── Export and import ────────────────────────────────────────────────

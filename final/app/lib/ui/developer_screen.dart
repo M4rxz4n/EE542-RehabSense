@@ -65,17 +65,23 @@ class DeveloperScreen extends StatefulWidget {
     super.key,
     required this.state,
     required this.store,
+    this.server,
   });
 
   final SessionState state;
   final SessionStore store;
+
+  /// The app's clinician bridge, shared with the Therapist tab's report so
+  /// it keeps running when this screen closes. A private one if not given.
+  final ClinicianServer? server;
 
   @override
   State<DeveloperScreen> createState() => _DeveloperScreenState();
 }
 
 class _DeveloperScreenState extends State<DeveloperScreen> {
-  late final ClinicianServer _server = ClinicianServer(widget.state);
+  late final ClinicianServer _server =
+      widget.server ?? ClinicianServer(widget.state);
   late final SessionFetcher _fetcher = SessionFetcher(widget.state.device);
   StreamSubscription<void>? _serverSub;
 
@@ -111,7 +117,7 @@ class _DeveloperScreenState extends State<DeveloperScreen> {
   @override
   void dispose() {
     _serverSub?.cancel();
-    _server.dispose();
+    if (widget.server == null) _server.dispose();
     _fetcher.dispose();
     _command.dispose();
     super.dispose();

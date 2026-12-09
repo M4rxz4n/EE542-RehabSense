@@ -270,6 +270,34 @@ void main() {
       expect(back.atTargetCount, original.atTargetCount);
     });
 
+    test("the therapist's notes and the trace origin survive JSON", () {
+      final original = SessionRecord(
+        id: 's42',
+        patientId: 'p1',
+        startedAt: DateTime(2026, 12, 8, 9),
+        config: _config,
+        therapistNotes: 'Shoulder hiking in set 2.\nTry 85° next time.',
+        traceT0Us: 123456789,
+      );
+      final back = SessionRecord.fromJson(original.toJson());
+      expect(back.therapistNotes, original.therapistNotes);
+      expect(back.traceT0Us, 123456789);
+      // The history list reads the summary, not the record.
+      expect(SessionSummary.of(back).therapistNotes, original.therapistNotes);
+      expect(
+          SessionSummary.fromJson(SessionSummary.of(back).toJson())
+              .therapistNotes,
+          original.therapistNotes);
+
+      // Records saved before either field existed still load.
+      final j = original.toJson()
+        ..remove('therapist_notes')
+        ..remove('trace_t0_us');
+      final old = SessionRecord.fromJson(j);
+      expect(old.therapistNotes, '');
+      expect(old.traceT0Us, isNull);
+    });
+
     test('the peak criterion is read back, not re-derived', () {
       // It is 80% of the target in this firmware. Storing it means a session
       // does not change meaning if that fraction ever moves.

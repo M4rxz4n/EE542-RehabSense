@@ -32,6 +32,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../session/log_import.dart';
 import '../session/session_record.dart';
 import '../session/session_store.dart';
 import 'charts/chart_kit.dart';
@@ -129,6 +130,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 busy: _busy,
                 onMessage: (m) => setState(() => _message = m),
                 onBusy: (b) => setState(() => _busy = b),
+                onOpenSession: widget.onOpenSession,
               ),
             ],
           ),
@@ -844,12 +846,14 @@ class _ExportImport extends StatelessWidget {
     required this.busy,
     required this.onMessage,
     required this.onBusy,
+    required this.onOpenSession,
   });
 
   final SessionStore store;
   final bool busy;
   final ValueChanged<String> onMessage;
   final ValueChanged<bool> onBusy;
+  final void Function(SessionRecord) onOpenSession;
 
   @override
   Widget build(BuildContext context) {
@@ -858,7 +862,9 @@ class _ExportImport extends StatelessWidget {
       subtitle: 'An export is one JSON document holding every saved session '
           'whole, so it restores the charts on another phone — and can be read '
           'by hand. Import is additive and keyed on session id, so importing '
-          'the same file twice changes nothing.',
+          'the same file twice changes nothing. A Serial Monitor log from the '
+          'Arduino IDE can be pasted too: it becomes a saved session for the '
+          'patient chosen above, with its trace, reps and flags.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -875,6 +881,11 @@ class _ExportImport extends StatelessWidget {
                 onPressed: busy ? null : () => _import(context),
                 icon: const Icon(Icons.download_outlined, size: 17),
                 label: const Text('Paste an export'),
+              ),
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => _importLog(context),
+                icon: const Icon(Icons.terminal, size: 17),
+                label: const Text('Open a Serial Monitor log'),
               ),
             ],
           ),
@@ -953,6 +964,104 @@ class _ExportImport extends StatelessWidget {
     try {
       final result = await store.importJson(text);
       onMessage(result.message);
+    } finally {
+      onBusy(false);
+    }
+  }
+
+  /// The dashboard's "Load / paste a Serial log": the text of a Serial
+  /// Monitor capture (plotter lines, REP lines, PARAMS, FAULT, ML …) turned
+  /// into a saved session, so a sleeve session recorded on a laptop can be
+  /// reviewed, reported on and compared on the phone.
+  Future<void> _importLog(BuildContext context) async {
+    final logController = TextEditingController();
+    final noteController = TextEditingController();
+    final clip = await Clipboard.getData(Clipboard.kTextPlain);
+    final clipText = clip?.text ?? '';
+    // Only pre-fill when the clipboard looks like a sleeve log.
+    if (clipText.contains('REP ') || clipText.contains('angle:')) {
+      logController.text = clipText;
+    }
+    if (!context.mounted) return;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: RehabColors.surfaceHigh,
+        title: const Text('Open a Serial Monitor log'),
+        content: SizedBox(
+          width: 460,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'In the Arduino IDE, select everything in the Serial Monitor '
+                '(Ctrl+A, Ctrl+C) and paste it here. Firmware v2 to v9 logs '
+                'are understood. It is saved for '
+                '${store.currentPatient.name}.',
+                style: RehabText.body,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: logController,
+                maxLines: 7,
+                style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  hintText: 'angle:72.4,target:90,…\nREP 1 | rom: …',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: noteController,
+                maxLength: 80,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  labelText: 'Note (optional)',
+                  hintText: 'e.g. Clinic, 3 Dec, left arm',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Import and open'),
+          ),
+        ],
+      ),
+    );
+    final text = logController.text;
+    final note = noteController.text.trim();
+    logController.dispose();
+    noteController.dispose();
+    if (ok != true || text.trim().isEmpty) return;
+
+    onBusy(true);
+    try {
+      final result = importSerialLog(
+        text,
+        patientId: store.currentPatientId,
+        note: note.isEmpty ? 'Imported Serial log' : note,
+      );
+      final record = result.record;
+      if (record == null) {
+        onMessage(result.summary);
+        return;
+      }
+      final saved = await store.save(record);
+      if (!saved) {
+        onMessage(store.lastError ?? 'Could not save the imported log.');
+        return;
+      }
+      onMessage('Imported: ${result.summary}');
+      onOpenSession(record);
     } finally {
       onBusy(false);
     }

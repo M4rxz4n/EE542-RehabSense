@@ -76,6 +76,7 @@ class OverviewStrip extends StatelessWidget {
     required this.peakAngleDeg,
     this.faults = const [],
     this.height = 62,
+    this.repT0Us,
   });
 
   final List<TraceSample> samples;
@@ -85,6 +86,10 @@ class OverviewStrip extends StatelessWidget {
   final double peakAngleDeg;
   final List<FaultSpan> faults;
   final double height;
+
+  /// The device time of the trace's first sample, so rep markers land where
+  /// they happened. Null falls back to the first rep, which puts it at 0 s.
+  final int? repT0Us;
 
   double get _totalS =>
       samples.isEmpty ? 1 : math.max(1, samples.last.tMs / 1000);
@@ -119,6 +124,7 @@ class OverviewStrip extends StatelessWidget {
                 totalS: _totalS,
                 peakAngleDeg: peakAngleDeg,
                 faults: faults,
+                repT0Us: repT0Us,
               ),
             ),
           );
@@ -136,6 +142,7 @@ class _OverviewPainter extends CustomPainter {
     required this.totalS,
     required this.peakAngleDeg,
     required this.faults,
+    this.repT0Us,
   });
 
   final List<TraceSample> samples;
@@ -144,6 +151,7 @@ class _OverviewPainter extends CustomPainter {
   final double totalS;
   final double peakAngleDeg;
   final List<FaultSpan> faults;
+  final int? repT0Us;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -211,7 +219,7 @@ class _OverviewPainter extends CustomPainter {
 
   double _repSeconds(RepRow r) {
     if (reps.isEmpty) return 0;
-    final t0 = reps.first.atUs;
+    final t0 = repT0Us ?? reps.first.atUs;
     return (r.atUs - t0) / 1e6;
   }
 

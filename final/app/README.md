@@ -20,6 +20,18 @@ the Developer tab has an **On-device ML** card (self-test, agreement, shadow
 mode on/off). Nothing the app counts or scores comes from the model. Against
 older firmware the column simply never appears. Demo mode prints ML lines too.
 
+**The Therapist tab now carries everything the HTML session viewer's
+Therapist tab did**: messages to the patient (quick messages, a suggested
+one, free text, an optional motor tick, and a "seen" receipt when the patient
+taps **Got it**), a standing note for the patient, the therapist's own
+session notes (saved with the session, shown in the history and the report),
+the suggested next prescription with its reasons and **Accept** /
+**Accept and send**, the six-field prescription form with **Keep this
+target**, this session's reps newest first, the session history with notes
+and a history CSV, and a printable one-page session report. Progress opens
+without a sleeve, and a pasted Serial Monitor log becomes a saved session.
+See *The Therapist tab* below.
+
 ### On a Windows laptop
 
 Double-click `run_web.bat`. It enables web support, runs `flutter analyze`
@@ -70,6 +82,10 @@ this.
 | **Progress** | therapist, between visits | Is this person getting better |
 | **Therapist** | therapist, live | Is this prescription working, and is it safe to carry on |
 
+Without a sleeve, **Progress** on the connect screen opens all five tabs in
+browsing mode (the app bar says *no sleeve connected* and offers **Connect**),
+so saved sessions, imported logs and reports can be looked at anywhere.
+
 **Developer tools** are in the overflow menu, not a sixth tab. A bench tool one
 tap from a patient's screen is a bench tool that gets opened by accident
 mid-session.
@@ -86,6 +102,33 @@ playing each cue wherever it normally plays, and **Check motors** asks the
 sleeve which of its two DRV2605Ls actually answered — nothing else reports a
 motor that quietly failed to come up, and a sleeve running on one motor keeps
 working while feeling subtly wrong.
+
+---
+
+## The Therapist tab
+
+Top to bottom, after the live alerts, readouts, charts, fatigue, pain and
+effort, prescription summary and flag cards that were already there:
+
+| Card | What it does |
+| --- | --- |
+| Patient bar | Whose session this is; **Switch** changes patient for the whole app |
+| Flags | Now also too fast, fatigue stops [FT3/FT4], auto-pauses [AP1] and sensor faults |
+| This session's reps | Newest 20, tap one for its "why" and biceps share |
+| Session history | This patient's saved sessions with your notes; **Copy history (CSV)** |
+| Messages to the patient | A suggested message (from live flags, fatigue, the last rep), eight quick messages, up to 140 characters of your own. Shown in big type on the Exercise screen until the patient taps **Got it**, then marked *seen*. The switch also plays haptic 6 so the patient looks up |
+| Suggested next prescription | The viewer's `suggestNext()`: the sleeve's own [AT2] target if the session reached its end, otherwise from how many reps reached the target; reps from completion, scores, fatigue stops, pain and effort; a set fewer at pain 7+; more rest after fatigue. Each line says why. **Accept** fills the form (highlighted), **Accept and send** sends it |
+| Prescription | Reps, sets, rest, target, ideal rep time from–to. Sent as config TLVs 0x03–0x06 and 0x09, then `i` for the sleeve's `# PARAMS` read-back. Values are clamped to what the firmware accepts. **Keep this target after calibration** also sends `t<deg>` [AT3] |
+| Note for the patient | Up to 300 characters, kept per patient on the phone, shown at the top of the Exercise screen |
+| Session notes (therapist) | Up to 2000 characters, a draft per patient until **Save to progress** on the Session tab stores it in the record and clears it |
+| Session report | One self-contained HTML page: summary tiles, prescription vs performance, flags, angle / effort / fatigue charts (inline SVG), ratings, alerts, the suggestion, every rep (with the ML verdict when present), your notes and a signature line. **Print from a laptop** serves it at `/report` on the clinician bridge (open it on a laptop on the same Wi-Fi, then Print or save as PDF); **Save on this phone** writes it under `Documents/rehabsense/reports/`; **Copy as HTML** puts it on the clipboard |
+
+When a saved session is open on the Session tab, the suggestion and the report
+describe that session instead of the live one.
+
+The logic is in `session/therapist_tools.dart` and `session/session_report.dart`
+with no widgets in either, so the tests run it directly; the cards are in
+`ui/therapist_tools_cards.dart`.
 
 ---
 
@@ -109,14 +152,49 @@ was the reference for this port, and nearly all of it is here:
 | Patient kiosk screen | Exercise, plus the pain/effort rating |
 | Therapist dashboard, fatigue trend, flags | Therapist |
 | Haptic tester, event log, command box, CSV | Developer |
+| Messages to the patient, Got it | Therapist → Exercise |
+| Note for the patient | Therapist → Exercise |
+| Therapist session notes | Therapist, saved with the session |
+| Suggested next prescription, Accept | Therapist |
+| Prescription form, Keep this target | Therapist |
+| Session history with notes, history CSV | Therapist |
+| Session report (print / PDF) | Therapist |
+| Patient profiles | Progress, and the Therapist patient bar |
+| Load / paste a Serial log | Progress → **Open a Serial Monitor log** |
+| How to read this page | Session, at the bottom |
 
-**Not ported:** replaying a recorded Serial Monitor log. The viewer loads a
-`.txt` log and plays it through the charts, which is genuinely useful on a
-laptop with a USB cable attached — and on a phone there is no log file to
-load, because the phone is never the thing holding the serial port. The
-Developer tab's **Copy the whole log** puts the sleeve's printed output on the
-clipboard in exactly the viewer's input format, so the two tools still meet:
-record on the phone, replay in the viewer.
+**A Serial Monitor log** pasted under Progress → *Export and import* becomes a
+saved session for the selected patient (`session/log_import.dart`): the trace
+from the plotter lines (timed by `t:` with detailed logging `l`, otherwise
+taken as 20 Hz, and with the lift / hold / lower split rebuilt from the
+`state:` field), reps from every firmware's `REP` format since v2, partial and
+not-counted reps, sets, fatigue, faults, `# PARAMS` thresholds and `# ML`
+verdicts. Pain and effort are not in a log. The Developer tab's **Copy the
+whole log** still produces the viewer's input format, so the two tools meet in
+both directions.
+
+---
+
+## Sets: which one, resting, done
+
+`session/set_tracker.dart` holds the set position as one immutable value
+(`SetPosition`: set, sets, reps in set, resting, done), replaced whole. It used
+to be read off the `# LIVE` line, which the sleeve prints only when asked, so
+the app showed "Set 1 of 3" all session, never saw the rest, offered **Start
+set** during it (which cleared the recording) and filed every rating under
+set 1.
+
+Now every signal moves it: the SET_COMPLETE event and the "Set N of M complete
+… Rest for S s" line start the rest; "Rep start! Set N", "Set N: k of R",
+"Carry on with set N" and a counted rep arriving 4 s or more into a rest end
+it; SESSION COMPLETE / STOPPED / [FT4] end the session; "New session" resets
+it. Within a session it only moves forward; only a `# LIVE` snapshot, a new
+session, or Start after the session ended can take it back to set 1. The app
+asks for `# LIVE` again when a rest should be over, on returning to the app,
+on switching back to Exercise, and after the rating is answered or skipped.
+
+During a rest the Exercise button is **Skip the rest** (never Stop), and Start
+only clears the recording when a new session begins.
 
 ---
 
@@ -206,12 +284,17 @@ lib/
     session_state.dart      one place holding what the sleeve has said
     rep_log.dart            the rep log, and the phase reconstruction
     session_record.dart     a finished session, saveable and comparable
-    session_store.dart      saved sessions on the phone, per patient
+    session_store.dart      saved sessions on the phone, per patient; notes.json
+    therapist_tools.dart    prescription, suggestion, stats, messages, history CSV
+    session_report.dart     the printable one-page report (HTML + inline SVG)
+    log_import.dart         a pasted Serial Monitor log, as a session
   sim/demo_driver.dart      a synthetic sleeve, frames and printed lines
   ui/
     app.dart                the shell: five tabs, the connect pane
     patient_screen.dart calibration_screen.dart session_screen.dart
     progress_screen.dart therapist_screen.dart developer_screen.dart
+    therapist_tools_cards.dart  the Therapist tab's messaging, notes,
+                            prescription, history and report cards
     settings_screen.dart
     arm_pose_painter.dart   the anatomical arm
     charts/                 chart kit: palette, scales, traces, bars, trends
@@ -347,6 +430,13 @@ Export is the files concatenated into one JSON document, so it restores on
 another phone and can be read by hand. Import is additive and keyed on session
 id, so importing the same file twice changes nothing.
 
+A record also keeps the therapist's session notes and `trace_t0_us`, the
+device time of its first trace sample, so rep markers sit on the right moment
+of the trace instead of being measured from the first rep. Both are optional:
+older files load unchanged. The note for the patient and the unsaved session
+draft live in `notes.json` beside `patients.json`, per patient, written 0.7 s
+after the last keystroke.
+
 ---
 
 ## Still open
@@ -358,3 +448,5 @@ id, so importing the same file twice changes nothing.
 | The MTU path on Android | Android starts every connection at 23 bytes. iOS negotiates 185 on its own, which is why frames are capped at 180 |
 | Rep-complete fidelity | `RepComplete`'s 16-byte layout is the proposal from `rehab_protocol.py`. The Arduino firmware emits it; the ESP-IDF firmware does not wire it up yet |
 | Pain/effort scale wording | Clinical review. The 0–10 anchors here are the usual ones, not a validated instrument |
+| Saved reports in the iOS Files app | `Documents/` is only visible in Files with `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` set to YES in `ios/Runner/Info.plist`. Until then use **Print from a laptop** or **Copy as HTML** on iOS |
+| Message receipts over the bridge | Patient messages and "seen" receipts go out on the clinician bridge feed (`patient_message`, `patient_message_seen`); the bridge page does not draw them yet |

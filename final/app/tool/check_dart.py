@@ -423,6 +423,7 @@ FittedBox IntrinsicHeight IntrinsicWidth AspectRatio ConstrainedBox
 DecoratedBox Baseline OverflowBox UnconstrainedBox LimitedBox
 Table TableRow TableCell TableBorder TableColumnWidth FlexColumnWidth
 FixedColumnWidth IntrinsicColumnWidth DataTable DataColumn DataRow DataCell
+Clip ExpansionTile WrapCrossAlignment ListTileControlAffinity WidgetsBindingObserver AppLifecycleState
 ReorderableListView Dismissible SliverFillRemaining ScrollbarPainter
 Scrollbar RawScrollbar ScrollMetrics ScrollPosition
 Ink InkResponse Splash InkSparkle

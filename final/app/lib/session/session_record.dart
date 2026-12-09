@@ -189,6 +189,7 @@ class SessionRecord {
     required this.startedAt,
     required this.config,
     this.note = '',
+    this.therapistNotes = '',
     this.endedAt,
     List<RepRow>? reps,
     List<TraceSample>? trace,
@@ -197,6 +198,7 @@ class SessionRecord {
     List<String>? messages,
     this.fatigueStops = 0,
     this.source = SessionSource.live,
+    this.traceT0Us,
   })  : reps = reps ?? [],
         trace = trace ?? [],
         ratings = ratings ?? [],
@@ -218,6 +220,11 @@ class SessionRecord {
   /// navigable six weeks later.
   String note;
 
+  /// The therapist's clinical notes for this session, written on the
+  /// Therapist tab while it ran and saved with it. Shown in the session
+  /// history and the report, never to the patient.
+  String therapistNotes;
+
   final SessionConfigSnapshot config;
   final List<RepRow> reps;
   final List<TraceSample> trace;
@@ -230,6 +237,11 @@ class SessionRecord {
 
   final int fatigueStops;
   final SessionSource source;
+
+  /// The device time (µs, the clock [RepRow.atUs] is on) of the trace's
+  /// first sample, so reps can be placed on the trace. Null in records saved
+  /// before it was kept; the charts then start reps from the first one.
+  final int? traceT0Us;
 
   // ── Derived ──────────────────────────────────────────────────────────
 
@@ -325,8 +337,10 @@ class SessionRecord {
         'started_at': startedAt.toIso8601String(),
         if (endedAt != null) 'ended_at': endedAt!.toIso8601String(),
         'note': note,
+        if (therapistNotes.isNotEmpty) 'therapist_notes': therapistNotes,
         'source': source.name,
         'fatigue_stops': fatigueStops,
+        if (traceT0Us != null) 'trace_t0_us': traceT0Us,
         'config': config.toJson(),
         'reps': reps.map((r) => r.toJson()).toList(),
         'trace': trace.map((t) => t.toJson()).toList(),
@@ -342,11 +356,13 @@ class SessionRecord {
             DateTime.tryParse(j['started_at'] as String? ?? '') ?? DateTime.now(),
         endedAt: DateTime.tryParse(j['ended_at'] as String? ?? ''),
         note: j['note'] as String? ?? '',
+        therapistNotes: j['therapist_notes'] as String? ?? '',
         source: SessionSource.values.firstWhere(
           (s) => s.name == j['source'],
           orElse: () => SessionSource.live,
         ),
         fatigueStops: (j['fatigue_stops'] as num?)?.toInt() ?? 0,
+        traceT0Us: (j['trace_t0_us'] as num?)?.toInt(),
         config: SessionConfigSnapshot.fromJson(
             (j['config'] as Map?)?.cast<String, dynamic>() ?? const {}),
         reps: [

@@ -60,6 +60,8 @@ import '../protocol/status.dart';
 import '../protocol/xfer.dart';
 import 'rep_log.dart';
 import 'session_record.dart';
+import 'set_tracker.dart';
+import 'therapist_tools.dart';
 
 /// One entry in the session log the clinician sees.
 class LoggedEvent {
@@ -291,6 +293,9 @@ class SessionState extends ChangeNotifier {
   final List<TraceSample> _record = [];
   List<TraceSample> get record => List.unmodifiable(_record);
 
+  /// Device time of the recording's first sample: where rep markers start.
+  int? get recordT0Us => _recordT0Us;
+
   /// Cap on the recording, about two hours at [recordHz]. A session that runs
   /// past it keeps counting reps and stops extending the trace, which is the
   /// right way round: the reps are the data, the trace is context.
@@ -423,6 +428,21 @@ class SessionState extends ChangeNotifier {
   int? mlAgreedSinceBoot;
   int? mlWorstMicros;
 
+  // ── From the therapist to the patient ────────────────────────────────
+
+  /// Messages sent from the Therapist tab, oldest first. The newest one not
+  /// yet acknowledged is shown in big type on the Exercise screen.
+  final List<PatientMessage> patientMessages = [];
+
+  /// The standing note for the patient, shown at the top of the Exercise
+  /// screen. Kept per patient by the store; mirrored here so the patient
+  /// screen needs nothing but this object.
+  String patientNote = '';
+
+  /// The last report built on the Therapist tab, served by the clinician
+  /// bridge at /report so a laptop on the same Wi-Fi can print it.
+  String? reportHtml;
+
   /// The calibration prompt currently in front of the patient, if any.
   String? calibrationPrompt;
 
@@ -494,13 +514,55 @@ class SessionState extends ChangeNotifier {
   int get effectiveRepTarget => sleeveParams?.repsPerSet ?? config.repTarget;
   int get effectiveSetCount => sleeveParams?.sets ?? config.setCount;
 
-  int get currentSetNumber => sleeveLive?.setNumber ?? 1;
+  /// Which set the sleeve is on, whether it is resting, and whether the
+  /// session is over: one value, replaced whole by [_moveSets]. See
+  /// `set_tracker.dart` for why it is not read off the `# LIVE` line.
+  SetPosition get setPosition => _setPosition;
+  SetPosition _setPosition = const SetPosition();
+
+  int get currentSetNumber => _setPosition.set;
 
   bool get isCalibrated =>
       sleeveLive?.calibrated ?? (calibration?.isCalibrated ?? false);
 
-  bool get isResting => sleeveLive?.resting ?? false;
-  bool get isSessionDone => sleeveLive?.sessionDone ?? false;
+  bool get isResting => _setPosition.resting;
+  bool get isSessionDone => _setPosition.done;
+
+  /// Replace the set position, and if it changed, keep the sleeve honest:
+  /// ask for its `# LIVE` line when a rest should have ended, so a missed
+  /// "Rep start!" cannot leave the app a set behind.
+  void _moveSets(SetPosition next) {
+    if (next == _setPosition) return;
+    final wasResting = _setPosition.resting;
+    _setPosition = next;
+    _emit('sets', {
+      'set': next.set,
+      'sets': next.sets,
+      'resting': next.resting,
+      'done': next.done,
+    });
+    final ends = next.restEndsAt;
+    if (next.resting && ends != null) {
+      final wait = ends.difference(DateTime.now()) + const Duration(seconds: 2);
+      _scheduleResync(wait.isNegative ? const Duration(seconds: 1) : wait);
+    } else if (wasResting && !next.resting) {
+      _resyncTimer?.cancel();
+    }
+  }
+
+  Timer? _resyncTimer;
+
+  /// Ask the sleeve where it is (`i` → `# LIVE`), after [delay].
+  void _scheduleResync([Duration delay = const Duration(milliseconds: 600)]) {
+    _resyncTimer?.cancel();
+    _resyncTimer = Timer(delay, () {
+      if (linkState.isLive) unawaited(device.requestStatusLines());
+    });
+  }
+
+  /// Re-read the sleeve's set position now: on returning to the app, after
+  /// a rating, or whenever the screen might have missed a line.
+  void resyncSets() => _scheduleResync(Duration.zero);
 
   /// %MVC of the agonist. Which channel that is comes from the config, not an
   /// assumption: `agonist_channel` is settable and the other channel is the
@@ -730,6 +792,9 @@ class SessionState extends ChangeNotifier {
       case RehabEvent.repComplete:
         if (e.payload.length >= RepComplete.bytes) {
           final rep = RepComplete.parse(e.payload);
+          // Before the row is made, so a rep that proves a rest already
+          // ended is filed under the new set.
+          _moveSets(applyCountedRep(_setPosition, DateTime.now()));
           reps.add(rep);
           detail = 'rep ${rep.index}, score ${rep.score}';
           pendingCue =
@@ -787,7 +852,12 @@ class SessionState extends ChangeNotifier {
         // who hit Stop to reseat an electrode is interrupted by a pain
         // questionnaire they have no answer for, which is how a rating scale
         // gets a reputation for being in the way.
+        //
+        // The set being rated is the one that just ended: the sleeve moves to
+        // the next only when the rest is over.
         if (!set.wasStopped) awaitingRatingForSet = currentSetNumber;
+        _moveSets(applySetComplete(_setPosition,
+            stopped: set.wasStopped, now: DateTime.now()));
 
       case RehabEvent.fatigueWarn:
         pendingCue = HapticPattern.rest;
@@ -967,6 +1037,7 @@ class SessionState extends ChangeNotifier {
   }
 
   void _onMessage(SleeveMessage m) {
+    _moveSets(applySleeveLine(_setPosition, m.raw, DateTime.now()));
     messages.add(m);
     while (messages.length > messageCapacity) {
       messages.removeAt(0);
@@ -1124,14 +1195,45 @@ class SessionState extends ChangeNotifier {
 
   // ── Commands, with the local bookkeeping they imply ────────────────────
 
+  /// The patient's Start button. What START means depends on where the
+  /// sleeve is, and so does what the app may clear:
+  ///
+  /// - resting: the sleeve ends the rest early. Same session, same set
+  ///   count; nothing is cleared. (This used to wipe the recording.)
+  /// - session over, or nothing recorded yet: a new session, set 1.
+  /// - mid-set: the sleeve is already counting and ignores START, so the app
+  ///   only starts listening; the set and the recording stay.
   Future<void> startSession() async {
+    if (_setPosition.resting) {
+      await skipRest();
+      return;
+    }
+    final fresh = _setPosition.done || sessionStartedAt == null;
     if (await device.startSession(config.exerciseId)) {
       sessionRequested = true;
-      sessionStartedAt = DateTime.now();
-      sessionEndedAt = null;
-      _resetRecording();
-      device.seq.reset();
-      _emit('session', {'started': true});
+      if (fresh) {
+        sessionStartedAt = DateTime.now();
+        sessionEndedAt = null;
+        _resetRecording();
+        device.seq.reset();
+        // Only a finished session goes back to set 1; the first Start after
+        // connecting keeps whatever set the sleeve reported.
+        if (_setPosition.done) {
+          _moveSets(newSessionPosition(_setPosition, sets: effectiveSetCount));
+        }
+        _emit('session', {'started': true});
+      }
+      _scheduleResync();
+      notifyListeners();
+    }
+  }
+
+  /// End the rest between sets now. The sleeve answers with "Rep start!
+  /// Set N", which moves the set; the read-back covers a missed line.
+  Future<void> skipRest() async {
+    if (await device.startSession(config.exerciseId)) {
+      sessionRequested = true;
+      _scheduleResync(const Duration(milliseconds: 800));
       notifyListeners();
     }
   }
@@ -1139,6 +1241,8 @@ class SessionState extends ChangeNotifier {
   Future<void> stopSession() async {
     if (await device.stopSession()) {
       sessionRequested = false;
+      _moveSets(applySetComplete(_setPosition,
+          stopped: true, now: DateTime.now()));
       sessionEndedAt = DateTime.now();
       _emit('session', {'started': false, 'reps': reps.length});
       notifyListeners();
@@ -1202,6 +1306,95 @@ class SessionState extends ChangeNotifier {
   Future<bool> setParameters(List<Uint8List> blocks) =>
       device.setConfigTags(blocks);
 
+  // ── Therapist tools ──────────────────────────────────────────────────
+
+  /// The newest message the patient has not yet acknowledged.
+  PatientMessage? get unreadPatientMessage {
+    for (final m in patientMessages.reversed) {
+      if (!m.acknowledged) return m;
+    }
+    return null;
+  }
+
+  /// Send a message to the Exercise screen. [buzz] also plays the sleeve's
+  /// tick (h6) so the patient looks up, as the viewer's checkbox did.
+  Future<void> sendPatientMessage(String text, {bool buzz = true}) async {
+    final t = text.trim();
+    if (t.isEmpty) return;
+    final m = PatientMessage(
+      id: 'm${DateTime.now().microsecondsSinceEpoch}',
+      text: t.length > patientMessageMaxChars
+          ? t.substring(0, patientMessageMaxChars)
+          : t,
+      sentAt: DateTime.now(),
+    );
+    patientMessages.add(m);
+    while (patientMessages.length > 50) {
+      patientMessages.removeAt(0);
+    }
+    _emit('patient_message', m.toJson());
+    notifyListeners();
+    if (buzz && linkState.isLive) await device.playHapticIndex(6);
+  }
+
+  /// The patient tapped Got it.
+  void acknowledgePatientMessage(String id) {
+    for (final m in patientMessages) {
+      if (m.id == id && !m.acknowledged) {
+        m.acknowledgedAt = DateTime.now();
+        _emit('patient_message_seen', m.toJson());
+        notifyListeners();
+        return;
+      }
+    }
+  }
+
+  void setPatientNote(String text) {
+    if (text == patientNote) return;
+    patientNote = text;
+    _emit('patient_note', {'text': text});
+    notifyListeners();
+  }
+
+  /// The message worth sending now, from the live flags and the latest rep.
+  String? get suggestedPatientMessage => suggestPatientMessage(
+        lastRow: lastRow,
+        liveCompFlags: liveFeature.value?.compFlags ?? 0,
+        tired: lastFatigue?.anySign ?? false,
+      );
+
+  /// The prescription the sleeve is running, as it last reported it.
+  Prescription get currentPrescription => Prescription(
+        repTarget: effectiveRepTarget,
+        setCount: effectiveSetCount,
+        restSeconds: sleeveParams?.restSeconds ?? config.restSeconds,
+        targetDeg: effectiveTargetDeg.round(),
+        tempoMinS: effectiveTempoMinS,
+        tempoMaxS: effectiveTempoMaxS,
+      );
+
+  /// Send a prescription to the sleeve: the five config tags, then a read
+  /// back. [lockTarget] also sends `t<deg>`, which keeps the target through the
+  /// next calibration instead of letting it pick an adaptive one [AT3].
+  Future<bool> sendPrescription(Prescription p, {bool lockTarget = false}) async {
+    final c = p.clamped();
+    final ok = await device.setConfigTags([
+      cfgU8(CfgTag.repTarget, c.repTarget),
+      cfgU8(CfgTag.setCount, c.setCount),
+      cfgU16(CfgTag.restSeconds, c.restSeconds),
+      cfgF32(CfgTag.targetAngle, [c.targetDeg.toDouble()]),
+      cfgF32(CfgTag.tempo, [c.tempoMinS, c.tempoMaxS]),
+    ]);
+    if (ok && lockTarget) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await device.setTargetLocked(c.targetDeg);
+    }
+    // The sleeve's PARAMS line is what the rest of the app reads the
+    // prescription from, so ask for it.
+    if (ok) await device.requestStatusLines();
+    return ok;
+  }
+
   /// Record the patient's pain and effort for a set.
   ///
   /// A skipped rating is stored as nulls rather than zeros: declining to say
@@ -1214,11 +1407,15 @@ class SessionState extends ChangeNotifier {
       ..add(SetRating(setNumber: n, pain: pain, effort: effort));
     ratings.sort((a, b) => a.setNumber.compareTo(b.setNumber));
     awaitingRatingForSet = null;
+    resyncSets();
     notifyListeners();
   }
 
+  /// Skipping the questions changes nothing about the set: the sleeve is
+  /// already resting or on the next one, and the read-back confirms which.
   void dismissRating() {
     awaitingRatingForSet = null;
+    resyncSets();
     notifyListeners();
   }
 
@@ -1234,6 +1431,7 @@ class SessionState extends ChangeNotifier {
   SessionRecord buildRecord({
     required String patientId,
     String note = '',
+    String therapistNotes = '',
     DateTime? startedAt,
     SessionSource source = SessionSource.live,
   }) {
@@ -1245,8 +1443,10 @@ class SessionState extends ChangeNotifier {
       startedAt: start,
       endedAt: sessionEndedAt,
       note: note,
+      therapistNotes: therapistNotes,
       source: source,
       fatigueStops: fatigueStops,
+      traceT0Us: _recordT0Us,
       config: SessionConfigSnapshot(
         targetAngleDeg: effectiveTargetDeg,
         peakAngleDeg: effectivePeakDeg,
@@ -1302,6 +1502,8 @@ class SessionState extends ChangeNotifier {
         'fatigue': lastFatigue?.toJson(),
         'fatigue_trend': fatigueTrend.map((f) => f.toJson()).toList(),
         'ratings': ratings.map((r) => r.toJson()).toList(),
+        'patient_messages': patientMessages.map((m) => m.toJson()).toList(),
+        'patient_note': patientNote,
         'alerts': alerts,
         'log': log.reversed.take(50).map((e) => e.toJson()).toList(),
         'messages': messages.reversed.take(50).map((m) => m.toJson()).toList(),
@@ -1319,6 +1521,7 @@ class SessionState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _resyncTimer?.cancel();
     for (final s in _subs) {
       s.cancel();
     }

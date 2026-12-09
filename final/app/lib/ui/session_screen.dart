@@ -34,6 +34,7 @@ import 'charts/bars.dart';
 import 'charts/chart_kit.dart';
 import 'charts/time_series.dart';
 import 'theme.dart';
+import 'therapist_tools_cards.dart' show HowToReadCard;
 
 /// What the session screen needs, from either a live session or a saved one.
 ///
@@ -52,6 +53,7 @@ class SessionView {
     this.note = '',
     this.startedAt,
     this.fatigueStops = 0,
+    this.traceT0Us,
   });
 
   factory SessionView.live(SessionState s) => SessionView(
@@ -76,6 +78,7 @@ class SessionView {
         isLive: true,
         startedAt: s.sessionStartedAt,
         fatigueStops: s.fatigueStops,
+        traceT0Us: s.recordT0Us,
       );
 
   factory SessionView.saved(SessionRecord r) => SessionView(
@@ -91,6 +94,7 @@ class SessionView {
         note: r.note,
         startedAt: r.startedAt,
         fatigueStops: r.fatigueStops,
+        traceT0Us: r.traceT0Us,
       );
 
   final List<RepRow> reps;
@@ -104,13 +108,16 @@ class SessionView {
   final DateTime? startedAt;
   final int fatigueStops;
 
+  /// Device time of the trace's first sample; see [SessionRecord.traceT0Us].
+  final int? traceT0Us;
+
   List<RepRow> get counted => reps.where((r) => r.counted).toList();
   List<RepRow> get partials => reps.where((r) => !r.counted).toList();
 
   double get totalSeconds =>
       trace.isEmpty ? 0 : trace.last.tMs / 1000;
 
-  int? get repT0Us => reps.isEmpty ? null : reps.first.atUs;
+  int? get repT0Us => traceT0Us ?? (reps.isEmpty ? null : reps.first.atUs);
 
   double? get meanPeak {
     final c = counted;
@@ -242,6 +249,7 @@ class _SessionScreenState extends State<SessionScreen> {
                   window: window,
                   peakAngleDeg: v.config.peakAngleDeg,
                   faults: v.faults,
+                  repT0Us: v.repT0Us,
                   onWindow: (w) => setState(() => _window = w),
                 ),
               ),
@@ -384,6 +392,7 @@ class _SessionScreenState extends State<SessionScreen> {
                 selected: _selectedRep,
                 onSelect: (i) => _focusRep(v, i),
               ),
+              HowToReadCard(config: v.config),
             ],
           ),
         );
@@ -404,14 +413,19 @@ class _SessionScreenState extends State<SessionScreen> {
     }
     final note = await _askNote();
     if (note == null) return;
+    final patientId = widget.store.currentPatientId;
     final record = widget.state.buildRecord(
-      patientId: widget.store.currentPatientId,
+      patientId: patientId,
       note: note,
+      // The therapist's notes from the Therapist tab go with the session.
+      therapistNotes: widget.store.sessionDraftFor(patientId).trim(),
     );
     final ok = await widget.store.save(record);
+    if (ok) widget.store.clearSessionDraft(patientId);
     if (!mounted) return;
     setState(() => _message = ok
-        ? 'Saved to ${widget.store.currentPatient.name}\'s progress.'
+        ? 'Saved to ${widget.store.currentPatient.name}\'s progress'
+            '${record.therapistNotes.isEmpty ? '' : ', with your session notes'}.'
         : widget.store.lastError ?? 'Could not save.');
   }
 

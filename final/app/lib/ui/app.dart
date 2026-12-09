@@ -30,6 +30,7 @@ import 'package:flutter/material.dart';
 
 import '../ble/permissions.dart';
 import '../ble/rehab_device.dart';
+import '../bridge/clinician_server.dart';
 import '../session/session_record.dart';
 import '../session/session_state.dart';
 import '../session/session_store.dart';
@@ -61,7 +62,7 @@ class AppShell extends StatefulWidget {
 
 enum _Tab { exercise, calibrate, session, progress, therapist }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   _Tab _tab = _Tab.exercise;
   bool _connecting = false;
   StreamSubscription<String>? _problemSub;
@@ -70,10 +71,19 @@ class _AppShellState extends State<AppShell> {
   /// A saved session being viewed on the Session tab instead of the live one.
   SessionRecord? _loaded;
 
+  /// Browsing saved sessions, imported logs and reports without a sleeve.
+  bool _offline = false;
+
+  /// The clinician bridge, owned here so the Therapist tab's report and the
+  /// Developer tab share one server and it survives either screen closing.
+  late final ClinicianServer _server = ClinicianServer(widget.state);
+
   @override
   void initState() {
     super.initState();
-    unawaited(widget.store.load());
+    WidgetsBinding.instance.addObserver(this);
+    widget.store.addListener(_syncPatientNote);
+    unawaited(widget.store.load().then((_) => _syncPatientNote()));
 
     // Surface link complaints where they can be acted on. These are never
     // fatal — a corrupt frame or a dropped link must not end a session — so
@@ -92,10 +102,25 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.store.removeListener(_syncPatientNote);
     _problemSub?.cancel();
     _demo?.dispose();
+    _server.dispose();
     super.dispose();
   }
+
+  /// Back from another app or a locked screen: lines may have been missed
+  /// while backgrounded, so re-read where the sleeve is in its sets.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) widget.state.resyncSets();
+  }
+
+  /// The note for the patient lives in the store, per patient; the Exercise
+  /// screen reads it from the session state.
+  void _syncPatientNote() =>
+      widget.state.setPatientNote(widget.store.currentPatientNote.trim());
 
   void _toggleDemo() {
     if (_demo != null) {
@@ -150,7 +175,8 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _openDeveloper() => _pushTool(
         'Developer',
-        DeveloperScreen(state: widget.state, store: widget.store),
+        DeveloperScreen(
+            state: widget.state, store: widget.store, server: _server),
       );
 
   Future<void> _openSettings() => _pushTool(
@@ -180,20 +206,24 @@ class _AppShellState extends State<AppShell> {
       listenable: widget.state,
       builder: (context, _) {
         final live = widget.state.linkState.isLive;
+        final browsing = live || _offline;
 
         return Scaffold(
           appBar: _appBar(live),
-          body: live
+          body: browsing
               ? _body()
               : _ConnectPane(
                   state: widget.state,
                   connecting: _connecting || widget.state.linkState.isBusy,
                   onConnect: _connect,
                   onDemo: _toggleDemo,
-                  onProgress: () => setState(() => _tab = _Tab.progress),
+                  onProgress: () => setState(() {
+                    _tab = _Tab.progress;
+                    _offline = true;
+                  }),
                   savedCount: widget.store.all.length,
                 ),
-          bottomNavigationBar: live ? _nav() : null,
+          bottomNavigationBar: browsing ? _nav() : null,
         );
       },
     );
@@ -201,6 +231,19 @@ class _AppShellState extends State<AppShell> {
 
   PreferredSizeWidget? _appBar(bool live) {
     final demo = _demo != null;
+    if (!live && !demo && _offline) {
+      return AppBar(
+        toolbarHeight: 44,
+        backgroundColor: RehabColors.bg,
+        title: Text('${_title()} · no sleeve connected', style: RehabText.label),
+        actions: [
+          TextButton(
+            onPressed: () => setState(() => _offline = false),
+            child: const Text('Connect'),
+          ),
+        ],
+      );
+    }
     if (!live && !demo) return null;
 
     return AppBar(
@@ -250,7 +293,12 @@ class _AppShellState extends State<AppShell> {
         backgroundColor: RehabColors.surface,
         indicatorColor: RehabColors.actual.withValues(alpha: 0.18),
         selectedIndex: _Tab.values.indexOf(_tab),
-        onDestinationSelected: (i) => setState(() => _tab = _Tab.values[i]),
+        onDestinationSelected: (i) {
+          setState(() => _tab = _Tab.values[i]);
+          // Coming back to Exercise re-reads the set from the sleeve, so the
+          // screen can never show a set the sleeve has moved past.
+          if (_Tab.values[i] == _Tab.exercise) widget.state.resyncSets();
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.accessibility_new),
@@ -289,7 +337,12 @@ class _AppShellState extends State<AppShell> {
             store: widget.store,
             onOpenSession: _openSaved,
           ),
-        _Tab.therapist => TherapistScreen(state: widget.state),
+        _Tab.therapist => TherapistScreen(
+            state: widget.state,
+            store: widget.store,
+            server: _server,
+            loaded: _loaded,
+          ),
       };
 }
 

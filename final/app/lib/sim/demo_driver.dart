@@ -110,6 +110,9 @@ class DemoDriver {
   bool _sessionDone = false;
   bool _paceOn = true;
   int _setNumber = 1;
+
+  /// When the rest between sets ends by itself, as the sleeve's does.
+  DateTime? _restEndsAt;
   int _partials = 0;
 
   /// The session's first three counted reps, for the `[FT1]` baseline the
@@ -169,6 +172,8 @@ class DemoDriver {
 
     _status = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_batteryPct > 5 && _rng.nextInt(12) == 0) _batteryPct--;
+      final ends = _restEndsAt;
+      if (_resting && ends != null && DateTime.now().isAfter(ends)) _endRest();
       _pushStatus();
     });
 
@@ -279,11 +284,22 @@ class DemoDriver {
           _runCalibration(CalibPhase.all, thenStart: true);
           return;
         }
-        _beginSet();
+        // The sleeve's ble.cpp: START ends a rest early, starts over after
+        // the session ended, and is ignored mid-set.
+        if (_resting) {
+          _say('# Rest ended early from the app.');
+          _endRest();
+        } else if (_sessionDone) {
+          _newSession();
+          _beginSet();
+        } else if (!_sessionRunning) {
+          _beginSet();
+        }
 
       case Cmd.stopSession:
         _sessionRunning = false;
         _resting = false;
+        _restEndsAt = null;
         _sessionDone = true;
         _phase = _Phase.idle;
         _envelope = 0.02;
@@ -394,12 +410,7 @@ class DemoDriver {
       case 'e':
         _runEmgTest();
       case 'r':
-        _repCount = 0;
-        _partials = 0;
-        _setNumber = 1;
-        _sessionDone = false;
-        _baseline.clear();
-        _say('# New session: set 1 of ${_cfg.setCount}');
+        _newSession();
       case 'c':
         _runCalibration(CalibPhase.all);
       case 'n':
@@ -564,6 +575,25 @@ class DemoDriver {
       default:
         break;
     }
+  }
+
+  void _newSession() {
+    _repCount = 0;
+    _partials = 0;
+    _setNumber = 1;
+    _sessionDone = false;
+    _resting = false;
+    _restEndsAt = null;
+    _baseline.clear();
+    _say('# New session: set 1 of ${_cfg.setCount}');
+  }
+
+  /// The rest is over: the next set, numbered only now — the sleeve moves
+  /// `setNo` at the end of the rest, not when the set finishes.
+  void _endRest() {
+    _restEndsAt = null;
+    _setNumber++;
+    _beginSet();
   }
 
   void _beginSet() {
@@ -878,13 +908,23 @@ class DemoDriver {
       // u16 reps in the set. Distinct from a STOP, which sends no payload.
       final payload = ByteData(2)..setUint16(0, _repCount, Endian.little);
       _event(RehabEvent.setComplete, payload.buffer.asUint8List().toList());
-      _say('');
-      _say('Set $_setNumber of ${_cfg.setCount} complete. Well done! Rest for '
-          '${_cfg.restSeconds} s: let your arm relax.');
       _sessionRunning = false;
       _resting = _setNumber < _cfg.setCount;
+      if (_resting) {
+        _say('');
+        _say('Set $_setNumber of ${_cfg.setCount} complete. Well done! Rest '
+            'for ${_cfg.restSeconds} s: let your arm relax.');
+      }
       _sessionDone = !_resting;
-      if (_resting) _setNumber++;
+      _restEndsAt = _resting
+          ? DateTime.now().add(Duration(
+              milliseconds: _cfg.restSeconds * 1000 + 1500))
+          : null;
+      if (_sessionDone) {
+        _say('');
+        _say('# SESSION COMPLETE: ${_cfg.repTarget * _cfg.setCount} reps in '
+            '${_cfg.setCount} sets. Excellent work, rest your arm now.');
+      }
       _phase = _Phase.idle;
       _event(RehabEvent.stateChange, [FwState.standby.wire]);
       _sayStatusLines();

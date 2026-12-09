@@ -27,29 +27,47 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../bridge/clinician_server.dart';
 import '../protocol/enums.dart';
 import '../session/rep_log.dart';
 import '../session/session_record.dart';
 import '../session/session_state.dart';
+import '../session/session_store.dart';
 import 'charts/chart_kit.dart';
 import 'charts/time_series.dart';
 import 'charts/trends.dart';
 import 'theme.dart';
+import 'therapist_tools_cards.dart';
 
 class TherapistScreen extends StatelessWidget {
-  const TherapistScreen({super.key, required this.state});
+  const TherapistScreen({
+    super.key,
+    required this.state,
+    required this.store,
+    required this.server,
+    this.loaded,
+  });
 
   final SessionState state;
+  final SessionStore store;
+
+  /// The app's clinician bridge, which also serves the report to a laptop.
+  final ClinicianServer server;
+
+  /// A saved session open on the Session tab, if any. The suggestion and the
+  /// report then describe it rather than the live session.
+  final SessionRecord? loaded;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: state,
+      listenable: Listenable.merge([state, store]),
       builder: (context, _) {
         return SafeArea(
           child: ListView(
             padding: const EdgeInsets.only(bottom: 28),
             children: [
+              TherapistPatientBar(store: store),
               _Alerts(state: state),
               _LiveStrip(state: state),
               _LiveCharts(state: state),
@@ -57,6 +75,14 @@ class TherapistScreen extends StatelessWidget {
               _PainEffortCard(state: state),
               _PrescriptionCard(state: state),
               _FlagsCard(state: state),
+              TherapistRepsCard(state: state),
+              TherapistHistoryCard(store: store),
+              PatientMessagesCard(state: state),
+              PrescriptionPlanCard(state: state, store: store, loaded: loaded),
+              PatientNoteCard(state: state, store: store),
+              SessionNotesCard(store: store),
+              SessionReportCard(
+                  state: state, store: store, server: server, loaded: loaded),
             ],
           ),
         );
@@ -483,6 +509,11 @@ class _FlagsCard extends StatelessWidget {
     final partial = state.repRows
         .where((r) => r.outcome == RepOutcome.partial)
         .length;
+    final tooFast =
+        counted.where((r) => (r.tempoText ?? '').contains('fast')).length;
+    final pauses = state.messages
+        .where((m) => m.raw.contains('[AP1] Paused'))
+        .length;
 
     final rows = <(String, int, String)>[
       ('Shoulder hike or lean', counts[compShoulder] ?? 0,
@@ -495,6 +526,16 @@ class _FlagsCard extends StatelessWidget {
       ('Stopped short', partial,
           'Reported, not counted. A run of these is a sign the target is too '
               'high for today.'),
+      ('Too fast', tooFast,
+          'Faster than the ideal rep time: coach about 2 s up, 2–3 s down.'),
+      ('Fatigue stops', state.fatigueStops,
+          'The sleeve ended a set early [FT3] or the session [FT4]. Consider a '
+              'lighter prescription next time.'),
+      ('Auto-pauses', pauses,
+          'No movement for a while [AP1]. Check in with the patient.'),
+      ('Sensor faults', state.faults.length,
+          'A motion sensor stopped answering. Readings around it are '
+              'unreliable; check the cables.'),
     ];
 
     return ChartCard(

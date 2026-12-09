@@ -159,6 +159,20 @@ class ClinicianServer {
       return;
     }
 
+    if (path == '/report' || path == '/report.html') {
+      // The last report built on the Therapist tab, to print from a laptop.
+      final html = state.reportHtml;
+      request.response
+        ..statusCode = html == null ? HttpStatus.notFound : HttpStatus.ok
+        ..headers.contentType = ContentType.html
+        ..headers.set('Cache-Control', 'no-store')
+        ..write(html ??
+            '<!doctype html><meta charset="utf-8"><p>No report yet. On the '
+                'phone, open the Therapist tab and press Build the report.</p>');
+      await request.response.close();
+      return;
+    }
+
     if (path == '/' || path == '/index.html') {
       request.response
         ..statusCode = HttpStatus.ok
