@@ -435,11 +435,17 @@ class ArmPosePainter extends CustomPainter {
     // firmware reports trunk lean, because the lean is a property of the body
     // and not of the arm.
     final hipOffset = lean ? upperLen * 0.26 : 0.0;
-    final neck = shoulder + const Offset(0, -24);
-    final hip = shoulder + Offset(hipOffset, upperLen * 2.0);
+    // Everything here scales with upperLen. The trunk used to be 0.95 x upperLen
+    // wide with a fixed 24 px neck point, so its rounded top (radius = half the
+    // width) rose past the fixed-size head and covered it on most screens.
+    final topW = upperLen * 0.62;
+    final hipW = upperLen * 0.50;
+    final topY = shoulder.dy - upperLen * 0.14;   // top edge of the shoulders
+    final neck = Offset(shoulder.dx, topY + topW / 2);
+    final hip = shoulder + Offset(hipOffset, upperLen * 1.85);
     final accent = lean ? RehabColors.bad : RehabColors.divider;
 
-    final trunk = _segment(neck, hip, upperLen * 0.95, upperLen * 0.74);
+    final trunk = _segment(neck, hip, topW, hipW);
     canvas.drawPath(
       trunk,
       Paint()..color = accent.withValues(alpha: lean ? 0.18 : 0.30),
@@ -453,20 +459,22 @@ class ArmPosePainter extends CustomPainter {
     );
 
     // Neck and head.
-    final head = shoulder + Offset(2 + hipOffset * 0.15, -52);
+    final headR = upperLen * 0.20;
+    final head = Offset(shoulder.dx + upperLen * 0.03 + hipOffset * 0.15,
+        topY - upperLen * 0.10 - headR);
     canvas.drawLine(
-      shoulder + const Offset(0, -18),
-      head + const Offset(0, 16),
+      Offset(shoulder.dx, topY + upperLen * 0.04),
+      head + Offset(0, headR * 0.8),
       Paint()
-        ..strokeWidth = upperLen * 0.22
+        ..strokeWidth = upperLen * 0.14
         ..strokeCap = StrokeCap.round
         ..color = RehabColors.divider.withValues(alpha: 0.30),
     );
     canvas.drawCircle(
-        head, 20, Paint()..color = RehabColors.divider.withValues(alpha: 0.26));
+        head, headR, Paint()..color = RehabColors.divider.withValues(alpha: 0.26));
     canvas.drawCircle(
       head,
-      20,
+      headR,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.8
