@@ -1,0 +1,23 @@
+kind,set,rep,time_s,highest_angle_deg,duration_s,lift_s,hold_s,lower_s,range_score,tempo_score,tempo,score,result,biceps_pct,deductions,sleeve_said
+rep,1,1,4.02,117.8,3.20,1.14,0.48,1.5,100,100,ok,100,Counted,100,,Great rep!
+rep,1,2,7.92,123.2,3.20,1.2,0.6,1.38,100,100,ok,100,Counted,100,,Great rep!
+rep,1,3,11.94,116.1,3.30,1.02,0.78,1.38,100,100,ok,100,Counted,100,,Great rep!
+rep,1,4,16.98,113.6,4.10,1.32,1.14,1.56,100,100,ok,100,Counted,100,,Great rep!
+rep,1,5,22.97,120.8,5.30,1.32,0.78,3.17,100,100,ok,100,Counted,100,,Great rep!
+partial,,,33.77,119,,,,,,,,,Partial: needed 72,,,
+rep,1,6,42.77,97.9,7.50,1.5,2.46,4.5,100,100,ok,100,Counted,100,,Great rep!
+rep,1,7,50.52,116.0,6.50,1.32,2.58,2.52,100,100,ok,100,Counted,100,,Great rep!
+rep,1,8,57.31,117.7,5.50,1.5,2.28,1.44,100,100,ok,100,Counted,100,,Great rep!
+rep,1,9,66.56,126.4,5.90,1.62,2.34,1.74,100,100,ok,100,Counted,100,,Great rep!
+rep,1,10,75.15,125.3,6.70,1.92,2.64,1.98,100,100,ok,100,Counted,100,,Great rep!
+rep,2,11,143.40,113.3,6.70,2.46,1.74,1.8,100,100,ok,65,"Flagged · shoulder, swing",100,FC3 -15; FC4 -20,
+rep,2,12,151.01,122.8,6.50,2.04,2.1,2.28,100,100,ok,100,Counted,100,,Great rep!
+rep,2,13,158.39,123.9,6.10,1.74,2.34,1.86,100,100,ok,100,Counted,100,,Great rep!
+rep,2,14,165.60,124.3,5.20,1.56,2.46,1.08,100,100,ok,100,Counted,100,,Great rep!
+rep,2,15,174.41,120.2,6.20,1.8,2.82,1.5,100,100,ok,100,Counted,100,,Great rep!
+partial,,,186.52,118,,,,,,,,,Partial: needed 72,,,
+rep,2,16,221.08,78.2,7.20,1.26,2.82,31.68,86,100,ok,93,Counted,100,,Great rep!
+rep,3,17,267.93,122.2,6.30,1.38,1.86,2.64,100,100,ok,100,Counted,100,,Great rep!
+rep,3,18,270.63,127.4,2.00,0.66,0.48,0.78,100,74,too fast,62,"Flagged · swing, dropped",100,FC3 -15; FC5 -10,
+rep,3,19,278.26,123.2,7.20,0.96,4.56,1.62,100,100,ok,75,"Flagged · swing, dropped",100,FC3 -15; FC5 -10,
+rep,3,20,287.25,92.2,7.30,1.8,3.78,1.44,100,100,ok,100,Counted,100,,Great rep!

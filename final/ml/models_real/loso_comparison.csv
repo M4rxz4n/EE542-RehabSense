@@ -1,0 +1,7 @@
+,,macro_f1,form_flagged_f1,low_biceps_f1
+logistic_regression,angle+EMG,0.572,0.711,0.6
+logistic_regression,angle only,0.433,0.727,0.0
+logistic_regression,EMG only,0.472,0.537,0.759
+random_forest_small_mcu,angle+EMG,0.698,0.747,0.571
+random_forest_small_mcu,angle only,0.544,0.729,0.0
+random_forest_small_mcu,EMG only,0.48,0.538,0.677

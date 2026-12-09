@@ -1,0 +1,29 @@
+                                    macro_f1  form_flagged_f1  low_biceps_f1
+logistic_regression     angle+EMG      0.572            0.711          0.600
+                        angle only     0.433            0.727          0.000
+                        EMG only       0.472            0.537          0.759
+random_forest_small_mcu angle+EMG      0.698            0.747          0.571
+                        angle only     0.544            0.729          0.000
+                        EMG only       0.480            0.538          0.677
+
+               precision    recall  f1-score   support
+
+        clean      0.841     0.874     0.857       103
+ form_flagged      0.698     0.804     0.747        46
+   low_biceps      0.833     0.435     0.571        23
+partial_range      0.615     0.615     0.615        13
+
+     accuracy                          0.784       185
+    macro avg      0.747     0.682     0.698       185
+ weighted avg      0.789     0.784     0.777       185
+
+         reps  agree  flagged  flagged_caught
+subject                                      
+sess01    2.0  1.000      0.0             0.0
+sess02    2.0  1.000      0.0             0.0
+sess04   36.0  0.833     30.0            30.0
+sess05   51.0  0.765      0.0             0.0
+sess06   32.0  0.969      0.0             0.0
+sess07   10.0  0.300     10.0             3.0
+sess08   30.0  0.900      3.0             1.0
+sess10   22.0  0.500      3.0             3.0

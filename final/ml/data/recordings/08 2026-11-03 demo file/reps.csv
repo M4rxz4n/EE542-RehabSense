@@ -1,0 +1,31 @@
+kind,set,rep,time_s,highest_angle_deg,duration_s,lift_s,hold_s,lower_s,range_score,tempo_score,tempo,score,result,biceps_pct,deductions,sleeve_said
+rep,1,1,7.65,113.4,5.10,0.95,2.95,1.05,100,100,ok,100,Counted,100,,Great rep!
+rep,1,2,15.75,117.5,5.10,1.1,2.8,1.15,100,100,ok,100,Counted,100,,Great rep!
+rep,1,3,23.65,117.5,5.00,1,2.9,1.1,100,100,ok,100,Counted,100,,Great rep!
+rep,1,4,31.85,114.6,5.20,1.1,2.75,1.25,100,100,ok,80,Flagged · shoulder,100,FC4 -20,
+rep,1,5,39.65,116.0,4.90,1,2.65,1.2,100,100,ok,100,Counted,100,,Great rep!
+rep,1,6,47.65,113.1,5.00,0.95,2.9,1.1,100,100,ok,100,Counted,100,,Great rep!
+partial,,,55.55,73,,,,,,,,,Partial: needed 88,,,
+rep,1,7,63.70,116.1,5.00,1.1,2.65,1.15,100,100,ok,100,Counted,100,,Great rep!
+rep,1,8,71.85,119.0,5.20,1,2.9,1.2,100,100,ok,100,Counted,100,,Great rep!
+rep,1,9,79.75,118.9,5.20,0.95,2.95,1.25,100,100,ok,100,Counted,100,,Great rep!
+rep,1,10,87.90,118.1,5.20,1.1,2.8,1.25,100,100,ok,100,Counted,100,,Great rep!
+rep,2,11,95.60,113.8,5.00,1.1,2.7,1.1,100,100,ok,100,Counted,100,,Great rep!
+rep,2,12,103.70,114.0,5.10,0.95,2.9,1.15,100,100,ok,100,Counted,100,,Great rep!
+rep,2,13,110.50,120.0,3.80,1.1,2.45,0.25,100,100,ok,90,Flagged · dropped,100,FC5 -10,
+rep,2,14,119.65,119.5,5.10,0.95,2.85,1.2,100,100,ok,100,Counted,100,,Great rep!
+rep,2,15,127.65,114.5,5.00,1.1,2.7,1.15,100,100,ok,100,Counted,100,,Great rep!
+partial,,,135.80,111,,,,,,,,,Not counted: biceps 0%,,,
+rep,2,16,143.65,120.1,5.00,1.1,2.6,1.2,100,100,ok,100,Counted,100,,Great rep!
+rep,2,17,151.65,116.1,5.00,1,2.85,1.05,100,100,ok,100,Counted,100,,Great rep!
+rep,2,18,159.60,119.6,5.30,0.25,3.9,1.1,100,100,ok,85,Flagged · swing,100,FC3 -15,
+rep,2,19,167.70,117.7,5.20,0.95,3,1.2,100,100,ok,100,Counted,100,,Great rep!
+rep,2,20,175.55,114.1,4.90,1,2.7,1.15,100,100,ok,100,Counted,100,,Great rep!
+rep,3,21,183.45,112.6,5.10,1,2.85,1.2,100,100,ok,100,Counted,100,,Great rep!
+rep,3,22,191.15,115.5,5.00,0.9,3,1.05,100,100,ok,100,Counted,100,,Great rep!
+rep,3,23,199.20,115.3,4.90,1.1,2.65,1.05,100,100,ok,100,Counted,100,,Great rep!
+rep,3,24,207.30,109.5,5.10,0.95,3,1.05,99,100,ok,99,Counted,100,,Great rep!
+rep,3,25,215.15,113.8,4.90,1.05,2.75,1.05,100,100,ok,100,Counted,100,,Great rep!
+rep,3,26,223.20,114.1,4.90,0.9,2.9,1.05,100,100,ok,100,Counted,100,,Great rep!
+rep,3,27,231.60,88.5,5.20,1.15,2.65,1.3,80,100,ok,90,Counted,100,,Good rep. Try to bend a little further if it's comfortable.
+rep,3,28,239.65,91.7,5.10,1.15,2.55,1.35,83,100,ok,91,Counted,100,,Good rep. Try to bend a little further if it's comfortable.

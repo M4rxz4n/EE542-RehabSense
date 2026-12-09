@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# regenerate with: python -m rsml.simulate --out data/sim
+data/sim/
+# C export verification build outputs
+firmware_export/test_model
+firmware_export/test_X.txt
