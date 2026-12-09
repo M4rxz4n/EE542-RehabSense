@@ -11,6 +11,15 @@ speaks the same BLE protocol, so everything works against it. Two differences
 the Developer tab knows about: v6 plays every haptic cue on both motors (the
 motor picker is switched off) and has no `hm` motor report.
 
+**Firmware v9** (`../firmware-pcb/rehabsense_v9/`, the custom PCB) is v8's
+behaviour plus an on-device repetition classifier in shadow mode. The app
+reads its `# ML` lines: each rep in the Session tab gets the model's verdict
+in an **ML** column (amber where it disagrees with the sleeve's own checks,
+and a sentence under **Why**), saved sessions and the CSV export keep it, and
+the Developer tab has an **On-device ML** card (self-test, agreement, shadow
+mode on/off). Nothing the app counts or scores comes from the model. Against
+older firmware the column simply never appears. Demo mode prints ML lines too.
+
 ### On a Windows laptop
 
 Double-click `run_web.bat`. It enables web support, runs `flutter analyze`

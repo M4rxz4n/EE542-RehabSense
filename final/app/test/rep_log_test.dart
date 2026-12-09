@@ -5,6 +5,7 @@
 /// comparing against the firmware. These tests are the substitute.
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -294,6 +295,80 @@ void main() {
       });
       expect(back.outcome, RepOutcome.onTarget);
       expect(back.peakAngleDeg, 50);
+    });
+  });
+
+  group('MlVerdict (firmware v9 shadow mode)', () {
+    const shoulder = MlVerdict(
+      label: 'shoulder',
+      confidencePercent: 94,
+      rules: 'SHOULDER',
+      agree: true,
+      micros: 412,
+    );
+
+    test('rides along on the row without touching the device fields', () {
+      final r = RepRow(
+        atUs: 0,
+        outcome: RepOutcome.onTarget,
+        index: 1,
+        score: 80,
+        peakAngleDeg: 90,
+        durationS: 4,
+      ).withPrintedExtras(ml: shoulder);
+      expect(r.score, 80);
+      expect(r.ml?.label, 'shoulder');
+      // A later extra must not drop it.
+      expect(r.withPrintedExtras(tempoText: 'ok').ml, same(shoulder));
+    });
+
+    test('explains itself as a second opinion', () {
+      final r = RepRow(
+        atUs: 0,
+        outcome: RepOutcome.flagged,
+        index: 1,
+        score: 70,
+        romPercent: 95,
+        peakAngleDeg: 90,
+        durationS: 4,
+        compFlags: compShoulder,
+        ml: shoulder,
+      );
+      final last = r.why.last;
+      expect(last, contains('shadow mode'));
+      expect(last, contains('94%'));
+      expect(last, contains('agrees'));
+      const differ = MlVerdict(
+          label: 'trunk', confidencePercent: 61, rules: 'SHOULDER', agree: false);
+      expect(differ.sentence, contains('differs'));
+      expect(differ.displayLabel, 'Trunk lean');
+    });
+
+    test('round-trips through JSON, and old records have none', () {
+      final r = RepRow(
+        atUs: 1,
+        outcome: RepOutcome.onTarget,
+        index: 1,
+        score: 100,
+        peakAngleDeg: 95,
+        durationS: 4,
+        ml: shoulder,
+      );
+      final back = RepRow.fromJson(
+          jsonDecode(jsonEncode(r.toJson())) as Map<String, dynamic>);
+      expect(back.ml?.label, 'shoulder');
+      expect(back.ml?.confidencePercent, 94);
+      expect(back.ml?.rules, 'SHOULDER');
+      expect(back.ml?.agree, isTrue);
+      expect(back.ml?.micros, 412);
+
+      final old = RepRow.fromJson({
+        'at_us': 1,
+        'outcome': 'onTarget',
+        'peak_angle_deg': 90.0,
+        'duration_s': 4.0,
+      });
+      expect(old.ml, isNull);
     });
   });
 

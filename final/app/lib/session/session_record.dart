@@ -393,6 +393,10 @@ class SessionRecord {
         'hold_s_reconstructed',
         'lower_s_reconstructed',
         'flags',
+        // The on-device model's second opinion (firmware v9, shadow mode).
+        'ml_label',
+        'ml_confidence_percent',
+        'ml_agrees_with_rules',
       ],
     ];
     final t0 = reps.isEmpty ? 0 : reps.first.atUs;
@@ -412,6 +416,9 @@ class SessionRecord {
         r.phases?.holdS.toStringAsFixed(2) ?? '',
         r.phases?.lowerS.toStringAsFixed(2) ?? '',
         r.compensations.join('|'),
+        r.ml?.label ?? '',
+        r.ml?.confidencePercent.toStringAsFixed(0) ?? '',
+        r.ml == null ? '' : (r.ml!.agree ? 'yes' : 'no'),
       ]);
     }
     return rows.map((r) => r.map(_csvCell).join(',')).join('\n');

@@ -98,6 +98,12 @@ class DemoDriver {
   int _batteryPct = 88;
   bool _fatigueWarned = false;
 
+  // The on-device classifier (firmware v9), as its printed lines report it.
+  static const String _mlModelId = 'rehabsense_model_SIMULATED-ab3fdbfc49';
+  bool _mlOn = true;
+  int _mlScored = 0;
+  int _mlAgreed = 0;
+
   // State the printed status lines report, which the frames do not carry.
   bool _calibrated = false;
   bool _resting = false;
@@ -159,6 +165,7 @@ class DemoDriver {
     // the hardware readouts it feeds.
     _say('# IMUs: I2C, upper on GPIO8/9, forearm on GPIO17/18, both 0x68');
     _say('# Haptics: 2 x DRV2605L at 0x5A.  EMG: GPIO4.  LED: GPIO48 (WS2812)');
+    _sayMlBoot();
 
     _status = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_batteryPct > 5 && _rng.nextInt(12) == 0) _batteryPct--;
@@ -195,6 +202,49 @@ class DemoDriver {
   /// worth exercising rather than bypassing.
   void _say(String line) =>
       _emit(kUuidMessages, Uint8List.fromList(utf8.encode('$line\n')));
+
+  /// v9's boot lines for the classifier: model, self-test, shadow mode.
+  void _sayMlBoot({bool withShadowLine = true}) {
+    _say('# ML model $_mlModelId, 5 classes, self-test on 5 embedded reps');
+    const classes = ['clean', 'momentum', 'passive', 'shoulder', 'trunk'];
+    for (final c in classes) {
+      _say('# ML   ${c.padRight(9)} -> ${c.padRight(9)} p=0.99  430 us  OK');
+    }
+    _say('# ML self-test PASS: 5/5 match, worst 512 us per rep '
+        '(budget 20000 us)');
+    if (!withShadowLine) return;
+    _say('# ML shadow mode ${_mlOn ? 'on' : 'off'}: logs a verdict per rep, '
+        'changes nothing the patient feels. Command m toggles.');
+  }
+
+  /// One verdict line, in `ml.cpp`'s format. [counted] false is the [FC2]
+  /// passive case. Mostly agrees with the rules, sometimes not, as the real
+  /// model does on real reps.
+  void _sayMlVerdict({required bool counted, required String rules}) {
+    if (!_mlOn) return;
+    final who = counted ? 'rep $_repCount' : 'not counted';
+    final String label;
+    final bool agree;
+    if (!counted) {
+      label = 'passive';
+      agree = true;
+    } else if (rules == 'SHOULDER') {
+      label = _rng.nextInt(4) == 0 ? 'trunk' : 'shoulder';
+      agree = label == 'shoulder';
+    } else if (_rng.nextInt(6) == 0) {
+      label = 'momentum';
+      agree = false;
+    } else {
+      label = 'clean';
+      agree = true;
+    }
+    _mlScored++;
+    if (agree) _mlAgreed++;
+    final pct = 62 + _rng.nextInt(37);
+    final us = 380 + _rng.nextInt(160);
+    _say('# ML $who: $label $pct%  rules=$rules  '
+        '${agree ? 'agree' : 'differ'}  $us us');
+  }
 
   /// The `# LIVE` and `# PARAMS` pair the `i` command produces.
   ///
@@ -369,6 +419,18 @@ class DemoDriver {
       case 'tr':
         _say('# [AT4] Saved progress cleared. The next calibration starts '
             'fresh.');
+      case 'm':
+        _mlOn = !_mlOn;
+        _say('# ML shadow mode ${_mlOn ? 'on' : 'off'}');
+      case 'm?':
+        _say('# ML model $_mlModelId, 5 classes, shadow mode '
+            '${_mlOn ? 'on' : 'off'}');
+        _say('# ML self-test at boot: 5/5 match');
+        _say('# ML this boot: $_mlScored reps scored, $_mlAgreed agree with '
+            'the rules, worst 538 us per rep');
+        _say('# ML inputs: no median frequency yet (sent as missing)');
+      case 'mt':
+        _sayMlBoot(withShadowLine: false);
       case 'hm':
         // Both motors healthy, in the firmware's own format, so the Developer
         // tab's motor status can be seen working without a sleeve. Change
@@ -656,6 +718,7 @@ class DemoDriver {
                 '(needs 60%).');
             _say('#   It looked like the arm was lifted for you. Lift it with '
                 'your biceps.');
+            _sayMlVerdict(counted: false, rules: 'PASSIVE');
             _repIsPassive = false;
             _passiveShown = true;
             _prepareRep();
@@ -762,6 +825,7 @@ class DemoDriver {
       _say('#   [FC4] Your upper arm moved 26 deg: keep your elbow by your '
           'side and sit tall (-20).');
     }
+    _sayMlVerdict(counted: true, rules: _repShoulder ? 'SHOULDER' : 'clean');
     _say('#   Set $_setNumber: $_repCount of ${_cfg.repTarget}');
 
     // The `[FT1]` comparison: the last reps against the session's first

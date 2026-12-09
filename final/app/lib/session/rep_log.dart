@@ -15,6 +15,10 @@
 ///   live feature stream at 20 Hz. It is marked [phasesReconstructed] so no
 ///   display can pass it off as a device measurement.
 ///
+/// - **From the on-device model (firmware v9).** A second opinion on the rep's
+///   quality, printed as a `# ML` line. Shadow mode: it never changed the
+///   count, the score or the cue, and it is shown labelled as the model's.
+///
 /// A partial rep is a row with no index and no score. It is shown because a
 /// patient who sees nothing after a hard attempt concludes the device is
 /// broken, which is a worse outcome than a dash in a table.
@@ -102,6 +106,78 @@ class RepPhases {
         );
 }
 
+/// The on-device classifier's verdict on one rep (firmware v9, shadow mode).
+///
+/// The model labels a rep clean, momentum, passive, shoulder or trunk, and the
+/// sleeve prints that next to what its own rules decided. It was trained on
+/// simulated reps, so it is a second opinion to compare against, never a
+/// result: nothing the patient felt or the app counted depends on it.
+class MlVerdict {
+  const MlVerdict({
+    required this.label,
+    required this.confidencePercent,
+    required this.rules,
+    required this.agree,
+    this.micros,
+  });
+
+  /// clean, momentum, passive, shoulder or trunk, in the model's own words.
+  final String label;
+
+  /// The model's probability for [label], 0-100.
+  final double confidencePercent;
+
+  /// What the sleeve's rules said: `clean`, `PASSIVE`, or flags such as
+  /// `SWING+SHOULDER`.
+  final String rules;
+
+  /// Whether the model and the rules name the same thing. A `trunk` verdict
+  /// never agrees: the rules have no separate trunk check.
+  final bool agree;
+
+  /// Time the sleeve took to classify the rep, microseconds.
+  final int? micros;
+
+  /// Short, human label for a table cell.
+  String get displayLabel => switch (label) {
+        'clean' => 'Clean',
+        'momentum' => 'Momentum',
+        'passive' => 'Passive',
+        'shoulder' => 'Shoulder',
+        'trunk' => 'Trunk lean',
+        _ => label,
+      };
+
+  /// One sentence for the rep's "why" list.
+  String get sentence {
+    final pct = confidencePercent.round();
+    final verdict = agree
+        ? 'agrees with the sleeve ($rules)'
+        : 'differs from the sleeve ($rules)';
+    return 'On-device ML (shadow mode, not used for counting): '
+        '${displayLabel.toLowerCase()}, $pct% sure — $verdict.';
+  }
+
+  Map<String, dynamic> toJson() => {
+        'label': label,
+        'confidence_percent': confidencePercent,
+        'rules': rules,
+        'agree': agree,
+        if (micros != null) 'micros': micros,
+      };
+
+  static MlVerdict? fromJson(Map<String, dynamic>? j) => j == null
+      ? null
+      : MlVerdict(
+          label: j['label'] as String? ?? '?',
+          confidencePercent:
+              (j['confidence_percent'] as num?)?.toDouble() ?? 0,
+          rules: j['rules'] as String? ?? '',
+          agree: j['agree'] == true,
+          micros: (j['micros'] as num?)?.toInt(),
+        );
+}
+
 class RepRow {
   RepRow({
     required this.atUs,
@@ -118,6 +194,7 @@ class RepRow {
     this.setNumber,
     this.neededDeg,
     this.fatigue,
+    this.ml,
   });
 
   /// Device time, microseconds. The session's own clock; wall time comes from
@@ -159,6 +236,10 @@ class RepRow {
   /// The `[FT1]` comparison recorded against this rep, if the line arrived.
   final FatigueSnapshot? fatigue;
 
+  /// The on-device model's second opinion, if the firmware runs it (v9) and
+  /// the `# ML` line arrived.
+  final MlVerdict? ml;
+
   bool get counted => outcome.counted;
   bool get flagged => compFlags != 0 || outcome == RepOutcome.flagged;
   List<String> get compensations => compNames(compFlags);
@@ -199,6 +280,7 @@ class RepRow {
     if (fatigue != null && fatigue!.anySign) {
       out.add(fatigue!.summary);
     }
+    if (ml != null) out.add(ml!.sentence);
     return out;
   }
 
@@ -214,6 +296,7 @@ class RepRow {
     int? setNumber,
     FatigueSnapshot? fatigue,
     RepOutcome? outcome,
+    MlVerdict? ml,
   }) =>
       RepRow(
         atUs: atUs,
@@ -230,6 +313,7 @@ class RepRow {
         setNumber: setNumber ?? this.setNumber,
         neededDeg: neededDeg,
         fatigue: fatigue ?? this.fatigue,
+        ml: ml ?? this.ml,
       );
 
   Map<String, dynamic> toJson() => {
@@ -247,6 +331,7 @@ class RepRow {
         if (setNumber != null) 'set': setNumber,
         if (neededDeg != null) 'needed_deg': neededDeg,
         if (fatigue != null) 'fatigue': fatigue!.toJson(),
+        if (ml != null) 'ml': ml!.toJson(),
       };
 
   static RepRow fromJson(Map<String, dynamic> j) => RepRow(
@@ -268,6 +353,7 @@ class RepRow {
         neededDeg: (j['needed_deg'] as num?)?.toDouble(),
         fatigue:
             FatigueSnapshot.fromJson(j['fatigue'] as Map<String, dynamic>?),
+        ml: MlVerdict.fromJson(j['ml'] as Map<String, dynamic>?),
       );
 
   /// Build a counted row from the device's own event, with the extras from the
@@ -283,6 +369,7 @@ class RepRow {
     double tempoMinS = 3.0,
     double tempoMaxS = 8.0,
     FatigueSnapshot? fatigue,
+    MlVerdict? ml,
   }) {
     final paceOff = rep.tempoS < tempoMinS || rep.tempoS > tempoMaxS;
     final reachedTarget =
@@ -310,6 +397,7 @@ class RepRow {
       phases: phases,
       setNumber: setNumber,
       fatigue: fatigue,
+      ml: ml,
     );
   }
 }

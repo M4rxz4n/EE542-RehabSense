@@ -692,16 +692,20 @@ class _RepTable extends StatelessWidget {
     }
 
     final anyPhases = view.reps.any((r) => r.phases != null);
+    final anyMl = view.reps.any((r) => r.ml != null);
     final t0 = view.repT0Us ?? 0;
 
     const tapHint = 'Tap a row to find it on the charts above and see why it '
         'got its result.';
     const phaseHint = ' Lift, hold and lower are timed in the app, not '
         'reported by the sleeve.';
+    const mlHint = ' ML is the sleeve\'s on-device model, in shadow mode: a '
+        'second opinion that never changed the result (amber where it '
+        'disagrees with the sleeve).';
 
     return ChartCard(
       title: 'Every rep, in order',
-      subtitle: anyPhases ? '$tapHint$phaseHint' : tapHint,
+      subtitle: '$tapHint${anyPhases ? phaseHint : ''}${anyMl ? mlHint : ''}',
       child: Column(
         children: [
           Container(
@@ -717,6 +721,7 @@ class _RepTable extends StatelessWidget {
                 _cell('SECS', 44),
                 if (anyPhases) _cell('L·H·L', 74),
                 _cell('SCORE', 46),
+                if (anyMl) _cell('ML', 72),
                 const Expanded(child: Text('RESULT', style: RehabText.label)),
               ],
             ),
@@ -726,6 +731,7 @@ class _RepTable extends StatelessWidget {
               row: view.reps[i],
               elapsedS: (view.reps[i].atUs - t0) / 1e6,
               showPhases: anyPhases,
+              showMl: anyMl,
               selected: selected == i,
               onTap: () => onSelect(i),
             ),
@@ -743,6 +749,7 @@ class _RepRowTile extends StatelessWidget {
     required this.row,
     required this.elapsedS,
     required this.showPhases,
+    this.showMl = false,
     required this.selected,
     required this.onTap,
   });
@@ -750,6 +757,7 @@ class _RepRowTile extends StatelessWidget {
   final RepRow row;
   final double elapsedS;
   final bool showPhases;
+  final bool showMl;
   final bool selected;
   final VoidCallback onTap;
 
@@ -822,6 +830,20 @@ class _RepRowTile extends StatelessWidget {
                       style: RehabText.numeric
                           .copyWith(fontSize: 13.5, color: colour)),
                 ),
+                if (showMl)
+                  SizedBox(
+                    width: 72,
+                    child: Text(
+                      row.ml?.displayLabel ?? '–',
+                      overflow: TextOverflow.ellipsis,
+                      style: RehabText.body.copyWith(
+                        fontSize: 11.5,
+                        color: row.ml == null || row.ml!.agree
+                            ? RehabColors.inkFaint
+                            : RehabColors.warn,
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: Row(
                     children: [

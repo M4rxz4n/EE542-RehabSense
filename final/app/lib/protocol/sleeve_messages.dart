@@ -138,6 +138,12 @@ enum SleeveMessageKind {
   /// rule out on a bench, and these lines settle it.
   busMap,
 
+  /// `# ML …` — the on-device repetition classifier (firmware v9, shadow
+  /// mode). One verdict per counted or passive rep, plus the model's id, its
+  /// boot self-test and its running agreement with the rule-based checks.
+  /// Never a source for counts or scores: the model only reports.
+  ml,
+
   /// Anything else, kept verbatim.
   other,
 }
@@ -195,6 +201,7 @@ class SleeveMessage {
       kind == SleeveMessageKind.partial ||
       (kind == SleeveMessageKind.fatigueTrend && flag('anySign')) ||
       raw.contains('FAIL') ||
+      raw.contains('MISMATCH') ||
       raw.contains('WARNING') ||
       raw.contains('Calibration stopped');
 
@@ -302,7 +309,124 @@ final _hapticMuxFound = RegExp(
 final _imuBus = RegExp(r'^#\s*IMUs:\s*(I2C|SPI)\b(.*)$');
 final _hapticBus = RegExp(r'^#\s*Haptics:\s*(\d+)\s*x\s*DRV2605L');
 
+// ---- the on-device ML classifier (firmware v9, ml.cpp) -------------------
+//
+// Shadow mode: the model labels each rep and the sleeve prints the verdict next
+// to its own rule-based one. `rep N` is the session-wide count from the REP
+// line, not the index within the set, so a verdict is paired with its row by
+// adjacency, exactly like the REP line itself.
+final _mlVerdict = RegExp(
+    r'^#\s*ML\s+(?:rep\s+(\d+)|not counted):\s*([a-z_]+)\s+'
+    '$_numPattern%\\s+rules=(\\S+)\\s+(agree|differ)'
+    r'(?:\s+(\d+)\s*us)?');
+final _mlNoVerdict = RegExp(
+    r'^#\s*ML\s+(?:rep\s+(\d+)|not counted):\s*no verdict\s*\(([^)]*)\)');
+final _mlModel = RegExp(
+    r'^#\s*ML\s+model\s+(\S+),\s*(\d+)\s+classes'
+    r'(?:,\s*shadow mode\s+(on|off))?');
+final _mlSelftest = RegExp(
+    r'^#\s*ML\s+self-test\s+(PASS|FAIL):\s*(\d+)/(\d+)\s+match'
+    r'(?:,\s*worst\s+(\d+)\s*us)?');
+final _mlSelftestBoot =
+    RegExp(r'^#\s*ML\s+self-test at boot:\s*(\d+)/(\d+)\s+match');
+final _mlStats = RegExp(
+    r'^#\s*ML\s+this boot:\s*(\d+)\s+reps scored,\s*(\d+)\s+agree '
+    r'with the rules,\s*worst\s+(\d+)\s*us');
+final _mlShadow = RegExp(r'^#\s*ML\s+shadow mode\s+(on|off)\b');
+final _mlCase = RegExp(
+    r'^#\s*ML\s+([a-z_]+)\s+->\s+([a-z_?]+)\s+p='
+    '$_numPattern'
+    r'.*\b(OK|MISMATCH)\s*$');
+
 double _d(String? s) => s == null ? 0 : (double.tryParse(s) ?? 0);
+
+/// The `# ML …` shapes. Null for any line that is not one.
+SleeveMessage? _parseMl(String s) {
+  final v = _mlVerdict.firstMatch(s);
+  if (v != null) {
+    final repNo = v.group(1);
+    return SleeveMessage(s, SleeveMessageKind.ml, fields: {
+      'part': 'verdict',
+      'counted': repNo != null,
+      if (repNo != null) 'repNo': _d(repNo),
+      'label': v.group(2)!,
+      'confidencePct': _d(v.group(3)),
+      'rules': v.group(4)!,
+      'agree': v.group(5) == 'agree',
+      if (v.group(6) != null) 'micros': _d(v.group(6)),
+    });
+  }
+  final nv = _mlNoVerdict.firstMatch(s);
+  if (nv != null) {
+    final repNo = nv.group(1);
+    return SleeveMessage(s, SleeveMessageKind.ml, fields: {
+      'part': 'noVerdict',
+      'counted': repNo != null,
+      if (repNo != null) 'repNo': _d(repNo),
+      'reason': nv.group(2)!.trim(),
+    });
+  }
+  final model = _mlModel.firstMatch(s);
+  if (model != null) {
+    return SleeveMessage(s, SleeveMessageKind.ml, fields: {
+      'part': 'model',
+      'modelId': model.group(1)!,
+      'classes': _d(model.group(2)),
+      if (model.group(3) != null) 'shadowOn': model.group(3) == 'on',
+    });
+  }
+  final st = _mlSelftest.firstMatch(s);
+  if (st != null) {
+    return SleeveMessage(s, SleeveMessageKind.ml, fields: {
+      'part': 'selftest',
+      'pass': st.group(1) == 'PASS',
+      'matched': _d(st.group(2)),
+      'cases': _d(st.group(3)),
+      if (st.group(4) != null) 'worstUs': _d(st.group(4)),
+    });
+  }
+  final boot = _mlSelftestBoot.firstMatch(s);
+  if (boot != null) {
+    final matched = _d(boot.group(1));
+    final cases = _d(boot.group(2));
+    return SleeveMessage(s, SleeveMessageKind.ml, fields: {
+      'part': 'selftest',
+      'pass': matched == cases,
+      'matched': matched,
+      'cases': cases,
+    });
+  }
+  final stats = _mlStats.firstMatch(s);
+  if (stats != null) {
+    return SleeveMessage(s, SleeveMessageKind.ml, fields: {
+      'part': 'stats',
+      'scored': _d(stats.group(1)),
+      'agreed': _d(stats.group(2)),
+      'worstUs': _d(stats.group(3)),
+    });
+  }
+  final shadow = _mlShadow.firstMatch(s);
+  if (shadow != null) {
+    return SleeveMessage(s, SleeveMessageKind.ml, fields: {
+      'part': 'shadow',
+      'shadowOn': shadow.group(1) == 'on',
+    });
+  }
+  final c = _mlCase.firstMatch(s);
+  if (c != null) {
+    return SleeveMessage(s, SleeveMessageKind.ml, fields: {
+      'part': 'selftestCase',
+      'expected': c.group(1)!,
+      'got': c.group(2)!,
+      'ok': c.group(4) == 'OK',
+    });
+  }
+  if (RegExp(r'^#\s*ML\b').hasMatch(s)) {
+    return SleeveMessage(s, SleeveMessageKind.ml,
+        fields: const {'part': 'note'});
+  }
+  return null;
+}
 
 /// Classify one line.
 ///
@@ -351,6 +475,13 @@ SleeveMessage parseSleeveLine(String line) {
       'restS': _d(params.group(10)),
     });
   }
+
+  // ---- the ML classifier ----------------------------------------------
+  //
+  // Every `# ML` line is claimed here, before the looser shapes below: the
+  // self-test's "PASS" would otherwise read as an EMG test verdict.
+  final ml = _parseMl(s);
+  if (ml != null) return ml;
 
   // ---- the two motors, and the bus map --------------------------------
   //

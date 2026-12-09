@@ -295,6 +295,54 @@ CASES: list[tuple[str, str, dict[str, str]]] = [
     ),
 ]
 
+# ── The ML classifier's lines (firmware v9, src/ml/ml.cpp) ────────────────
+ML_CASES: list[tuple[str, str, dict[str, str]]] = [
+    # ml.cpp: "# ML %s: %s %.0f%%  rules=%s  %s  %lu us", who = "rep %d"
+    ("# ML rep 4: shoulder 100%  rules=SHOULDER  agree  412 us", "_mlVerdict",
+     {"1": "4", "2": "shoulder", "3": "100", "4": "SHOULDER", "5": "agree",
+      "6": "412"}),
+    # ... who = "not counted"
+    ("# ML not counted: passive 97%  rules=PASSIVE  agree  380 us",
+     "_mlVerdict", {"2": "passive", "3": "97", "4": "PASSIVE", "5": "agree"}),
+    ("# ML rep 12: momentum 88%  rules=SWING+SHOULDER+DROP  differ  0 us",
+     "_mlVerdict", {"1": "12", "4": "SWING+SHOULDER+DROP", "5": "differ"}),
+    # ml.cpp: "# ML %s: no verdict (%s)\n"
+    ("# ML rep 13: no verdict (rep longer than the 12.8 s model window)",
+     "_mlNoVerdict", {"1": "13", "2": "rep longer than the 12.8 s model window"}),
+    ("# ML not counted: no verdict (rep window not captured)", "_mlNoVerdict",
+     {"2": "rep window not captured"}),
+    # rehab_ml_selftest_impl.h RML_LOG("model %s, %d classes, self-test on %d
+    # embedded reps") through rml_log_printf's "# ML %s"
+    ("# ML model rehabsense_model_SIMULATED-ab3fdbfc49, 5 classes, self-test "
+     "on 5 embedded reps", "_mlModel",
+     {"1": "rehabsense_model_SIMULATED-ab3fdbfc49", "2": "5"}),
+    # ml.cpp ml_status: "# ML model %s, %d classes, shadow mode %s"
+    ("# ML model rehabsense_model_SIMULATED-ab3fdbfc49, 5 classes, shadow "
+     "mode off", "_mlModel", {"2": "5", "3": "off"}),
+    # RML_LOG("  %-9s -> %-9s p=%.2f  %lld us  %s")
+    ("# ML   shoulder  -> shoulder  p=1.00  412 us  OK", "_mlCase",
+     {"1": "shoulder", "2": "shoulder", "3": "1.00", "4": "OK"}),
+    ("# ML   trunk     -> clean     p=0.61  380 us  MISMATCH", "_mlCase",
+     {"1": "trunk", "2": "clean", "4": "MISMATCH"}),
+    # RML_LOG("self-test %s: %d/%d match, worst %lld us per rep (budget ...)")
+    ("# ML self-test PASS: 5/5 match, worst 512 us per rep (budget 20000 us)",
+     "_mlSelftest", {"1": "PASS", "2": "5", "3": "5", "4": "512"}),
+    ("# ML self-test FAIL: 3/5 match, worst 512 us per rep (budget 20000 us)",
+     "_mlSelftest", {"1": "FAIL", "2": "3"}),
+    # ml_status: "# ML self-test at boot: %d/%d match"
+    ("# ML self-test at boot: 5/5 match", "_mlSelftestBoot",
+     {"1": "5", "2": "5"}),
+    # ml_status: "# ML this boot: %d reps scored, %d agree with the rules,
+    #             worst %lu us per rep"
+    ("# ML this boot: 12 reps scored, 9 agree with the rules, worst 600 us "
+     "per rep", "_mlStats", {"1": "12", "2": "9", "3": "600"}),
+    # ml_begin / ml_set_enabled: "# ML shadow mode %s..."
+    ("# ML shadow mode on: logs a verdict per rep, changes nothing the "
+     "patient feels. Command m toggles.", "_mlShadow", {"1": "on"}),
+    ("# ML shadow mode off", "_mlShadow", {"1": "off"}),
+]
+CASES += ML_CASES
+
 # Lines that must NOT be claimed by a pattern they could plausibly collide
 # with. A false positive here is as bad as a miss: a calibration line
 # classified as a rep would attach its numbers to the wrong row.
@@ -340,6 +388,18 @@ NEGATIVE: list[tuple[str, str]] = [
      "_imuBus"),
     ("# LIVE calibrated=1 set=2/3 reps=7 partials=1 resting=0 done=0 "
      "paused=0 pace=1", "_imuBus"),
+    # The ML shapes against each other and against the REP line: a "no
+    # verdict" line must not read as a verdict, the per-case self-test lines
+    # must not read as the summary, and the REP line is never ML.
+    ("# ML rep 13: no verdict (rep longer than the 12.8 s model window)",
+     "_mlVerdict"),
+    ("# ML   shoulder  -> shoulder  p=1.00  412 us  OK", "_mlSelftest"),
+    ("# ML self-test PASS: 5/5 match, worst 512 us per rep (budget 20000 us)",
+     "_emgVerdict"),
+    ("# REP 4  peak=95.0 deg  duration=4.2 s  rom=100  tempo=100 (ok)  "
+     "score=100  biceps=78%", "_mlVerdict"),
+    ("# ML rep 4: shoulder 100%  rules=SHOULDER  agree  412 us", "_rep"),
+    ("# ML self-test at boot: 5/5 match", "_mlSelftest"),
 ]
 
 

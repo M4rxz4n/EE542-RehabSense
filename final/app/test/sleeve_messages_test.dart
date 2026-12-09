@@ -432,6 +432,116 @@ void main() {
     });
   });
 
+  group('# ML (firmware v9, ml.cpp)', () {
+    test('a counted rep, agreeing with the rules', () {
+      // ml.cpp: "# ML %s: %s %.0f%%  rules=%s  %s  %lu us", who = "rep %d"
+      final m = parseSleeveLine(
+          '# ML rep 4: shoulder 100%  rules=SHOULDER  agree  412 us');
+      expect(m.kind, SleeveMessageKind.ml);
+      expect(m.str('part'), 'verdict');
+      expect(m.flag('counted'), isTrue);
+      expect(m.int_('repNo'), 4);
+      expect(m.str('label'), 'shoulder');
+      expect(m.num_('confidencePct'), 100);
+      expect(m.str('rules'), 'SHOULDER');
+      expect(m.flag('agree'), isTrue);
+      expect(m.int_('micros'), 412);
+    });
+
+    test('a passive lift the model saw differently', () {
+      final m = parseSleeveLine(
+          '# ML not counted: momentum 55%  rules=PASSIVE  differ  380 us');
+      expect(m.kind, SleeveMessageKind.ml);
+      expect(m.flag('counted'), isFalse);
+      expect(m.fields.containsKey('repNo'), isFalse);
+      expect(m.str('label'), 'momentum');
+      expect(m.str('rules'), 'PASSIVE');
+      expect(m.flag('agree'), isFalse);
+    });
+
+    test('combined rule flags', () {
+      final m = parseSleeveLine(
+          '# ML rep 12: momentum 88%  rules=SWING+SHOULDER+DROP  agree  0 us');
+      expect(m.str('rules'), 'SWING+SHOULDER+DROP');
+    });
+
+    test('no verdict, with the reason', () {
+      final m = parseSleeveLine(
+          '# ML rep 13: no verdict (rep longer than the 12.8 s model window)');
+      expect(m.kind, SleeveMessageKind.ml);
+      expect(m.str('part'), 'noVerdict');
+      expect(m.int_('repNo'), 13);
+      expect(m.str('reason'), 'rep longer than the 12.8 s model window');
+    });
+
+    test('model, self-test and status', () {
+      final boot = parseSleeveLine('# ML model '
+          'rehabsense_model_SIMULATED-ab3fdbfc49, 5 classes, self-test on 5 '
+          'embedded reps');
+      expect(boot.str('part'), 'model');
+      expect(boot.str('modelId'), 'rehabsense_model_SIMULATED-ab3fdbfc49');
+      expect(boot.fields.containsKey('shadowOn'), isFalse);
+
+      final status = parseSleeveLine('# ML model '
+          'rehabsense_model_SIMULATED-ab3fdbfc49, 5 classes, shadow mode off');
+      expect(status.flag('shadowOn'), isFalse);
+      expect(status.fields.containsKey('shadowOn'), isTrue);
+
+      final pass = parseSleeveLine('# ML self-test PASS: 5/5 match, worst '
+          '512 us per rep (budget 20000 us)');
+      expect(pass.str('part'), 'selftest');
+      expect(pass.flag('pass'), isTrue);
+      expect(pass.int_('matched'), 5);
+      expect(pass.int_('worstUs'), 512);
+      expect(pass.isConcerning, isFalse);
+
+      final fail = parseSleeveLine('# ML self-test FAIL: 3/5 match, worst '
+          '512 us per rep (budget 20000 us)');
+      expect(fail.flag('pass'), isFalse);
+      expect(fail.isConcerning, isTrue);
+
+      final boot2 = parseSleeveLine('# ML self-test at boot: 5/5 match');
+      expect(boot2.flag('pass'), isTrue);
+
+      final stats = parseSleeveLine('# ML this boot: 12 reps scored, 9 agree '
+          'with the rules, worst 600 us per rep');
+      expect(stats.str('part'), 'stats');
+      expect(stats.int_('scored'), 12);
+      expect(stats.int_('agreed'), 9);
+
+      expect(parseSleeveLine('# ML shadow mode off').flag('shadowOn'), isFalse);
+      expect(
+          parseSleeveLine('# ML shadow mode on: logs a verdict per rep, '
+                  'changes nothing the patient feels. Command m toggles.')
+              .flag('shadowOn'),
+          isTrue);
+    });
+
+    test('a self-test case, and a mismatch is concerning', () {
+      final ok =
+          parseSleeveLine('# ML   shoulder  -> shoulder  p=1.00  0 us  OK');
+      expect(ok.str('part'), 'selftestCase');
+      expect(ok.flag('ok'), isTrue);
+      final bad =
+          parseSleeveLine('# ML   trunk     -> clean     p=0.61  0 us  MISMATCH');
+      expect(bad.flag('ok'), isFalse);
+      expect(bad.isConcerning, isTrue);
+    });
+
+    test('any other ML line is still ML, never an EMG verdict or a rep', () {
+      final m = parseSleeveLine(
+          '# ML inputs: no median frequency yet (sent as missing)');
+      expect(m.kind, SleeveMessageKind.ml);
+      expect(m.str('part'), 'note');
+    });
+
+    test('the REP line is not claimed by the ML shapes', () {
+      final m = parseSleeveLine('# REP 4  peak=95.0 deg  duration=4.2 s  '
+          'rom=100  tempo=100 (ok)  score=100  biceps=78%');
+      expect(m.kind, SleeveMessageKind.rep);
+    });
+  });
+
   group('display', () {
     test('the comment marker goes, the indentation stays', () {
       // The indentation is how the sleeve marks a line as subordinate to the

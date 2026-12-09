@@ -168,6 +168,7 @@ class _DeveloperScreenState extends State<DeveloperScreen> {
                 onQuick: _send,
               ),
               _EmgTestCard(state: widget.state, enabled: live, onRun: _send),
+              _MlCard(state: widget.state, enabled: live, onSend: _send),
               _HapticCard(
                 enabled: live,
                 blind: _blindPattern,
@@ -457,6 +458,134 @@ class _EmgTestCard extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The on-device rep classifier (firmware v9). Shadow mode: it prints a
+/// verdict per rep beside the sleeve's own and changes nothing, so this card
+/// is about whether it is running and how often it agrees.
+class _MlCard extends StatelessWidget {
+  const _MlCard({
+    required this.state,
+    required this.enabled,
+    required this.onSend,
+  });
+
+  final SessionState state;
+  final bool enabled;
+  final Future<void> Function(String, {String? note}) onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final available = state.mlAvailable;
+    final verdicts = state.mlVerdictCount;
+    final agreed = state.mlAgreeCount;
+    final pass = state.mlSelftestPass;
+    final recent = [
+      for (final m in state.messages.reversed)
+        if (m.kind == SleeveMessageKind.ml && m.str('part') == 'verdict') m,
+    ].take(5).toList();
+
+    return _Card(
+      title: 'On-device ML',
+      subtitle: available == false
+          ? 'This firmware has no classifier. Flash rehabsense_v9 to get one.'
+          : 'A model on the sleeve labels every rep clean, momentum, passive, '
+              'shoulder or trunk, beside the sleeve\'s own checks. Shadow '
+              'mode: it never changes a count, a score or a cue. It was '
+              'trained on simulated reps, so compare before trusting it.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              StatTile(
+                label: 'Self-test',
+                value: pass == null
+                    ? '–'
+                    : '${state.mlSelftestMatched}/${state.mlSelftestCases}',
+                detail: pass == null
+                    ? 'run it, or reconnect at boot'
+                    : (pass ? 'model matches Python' : 'model out of step'),
+                grade: pass == null
+                    ? TileGrade.neutral
+                    : (pass ? TileGrade.good : TileGrade.bad),
+              ),
+              StatTile(
+                label: 'Agrees with rules',
+                value: verdicts == 0 ? '–' : '$agreed/$verdicts',
+                detail: 'this session',
+              ),
+              StatTile(
+                label: 'Shadow mode',
+                value: switch (state.mlShadowOn) {
+                  true => 'On',
+                  false => 'Off',
+                  null => '–',
+                },
+                detail: state.mlWorstMicros == null
+                    ? null
+                    : 'worst ${state.mlWorstMicros} µs per rep',
+              ),
+            ],
+          ),
+          if (state.mlModelId != null) ...[
+            const SizedBox(height: 8),
+            Text('Model ${state.mlModelId}',
+                style: RehabText.body
+                    .copyWith(fontSize: 11.5, color: RehabColors.inkFaint)),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: enabled
+                    ? () => onSend('m?', note: 'Asked for the model status.')
+                    : null,
+                child: const Text('Status'),
+              ),
+              OutlinedButton(
+                onPressed: enabled
+                    ? () => onSend('mt', note: 'Running the ML self-test.')
+                    : null,
+                child: const Text('Self-test'),
+              ),
+              OutlinedButton(
+                onPressed: enabled && available != false
+                    ? () => onSend('m',
+                        note: state.mlShadowOn == false
+                            ? 'Turning ML verdicts on.'
+                            : 'Turning ML verdicts off.')
+                    : null,
+                child: Text(state.mlShadowOn == false
+                    ? 'Turn verdicts on'
+                    : 'Turn verdicts off'),
+              ),
+            ],
+          ),
+          if (recent.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (final m in recent)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(m.display,
+                    style: TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 10.5,
+                      height: 1.4,
+                      color: m.flag('agree')
+                          ? RehabColors.inkSoft
+                          : RehabColors.warn,
+                    )),
+              ),
           ],
         ],
       ),
@@ -1011,6 +1140,7 @@ class _MessageLogCard extends StatelessWidget {
     SleeveMessageKind.calibration,
     SleeveMessageKind.paceePhase,
     SleeveMessageKind.sessionFlow,
+    SleeveMessageKind.ml,
     SleeveMessageKind.other,
   ];
 
@@ -1032,6 +1162,7 @@ class _MessageLogCard extends StatelessWidget {
         SleeveMessageKind.emgTest => 'EMG test',
         SleeveMessageKind.haptics => 'Haptics',
         SleeveMessageKind.busMap => 'Wiring',
+        SleeveMessageKind.ml => 'ML',
       };
 
   @override

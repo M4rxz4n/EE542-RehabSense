@@ -318,6 +318,10 @@ class SessionState extends ChangeNotifier {
 
   _PendingPrinted? _pendingPrinted;
 
+  /// A `# ML` verdict that arrived before the row it belongs to. Paired the
+  /// same way and within the same window as [_pendingPrinted].
+  _PendingPrinted? _pendingMl;
+
   /// How long a printed `# REP` line will wait for its event, or an event for
   /// its line. Generous: the firmware sends a few queued items per 10 ms tick,
   /// so a busy link can separate them by a noticeable margin — but not by
@@ -393,6 +397,31 @@ class SessionState extends ChangeNotifier {
   /// plays every cue on both motors, ignores the `u`/`f`/`b` suffix and the
   /// motor byte, and has no `hm` report. Null until the sleeve has said.
   bool? hapticRoutingSupported;
+
+  // ── The on-device ML classifier (firmware v9, shadow mode) ──────────
+  //
+  // All null until the sleeve has said something about it. Older firmware
+  // never does, and answers "Unknown command" to m?, which sets
+  // [mlAvailable] false rather than leaving the Developer tab guessing.
+
+  /// Whether this firmware runs the classifier at all.
+  bool? mlAvailable;
+
+  /// The model's id, e.g. `rehabsense_model_SIMULATED-ab3fdbfc49`.
+  String? mlModelId;
+
+  /// Whether the sleeve is currently logging a verdict per rep (command m).
+  bool? mlShadowOn;
+
+  /// The last self-test: embedded reps that matched, out of how many.
+  int? mlSelftestMatched;
+  int? mlSelftestCases;
+  bool? mlSelftestPass;
+
+  /// The sleeve's own running count since boot, from m?.
+  int? mlScoredSinceBoot;
+  int? mlAgreedSinceBoot;
+  int? mlWorstMicros;
 
   /// The calibration prompt currently in front of the patient, if any.
   String? calibrationPrompt;
@@ -502,6 +531,11 @@ class SessionState extends ChangeNotifier {
   RepRow? get lastRow => repRows.isEmpty ? null : repRows.last;
 
   Iterable<RepRow> get countedRows => repRows.where((r) => r.counted);
+
+  /// Rows of this session that carry an ML verdict, and how many of those
+  /// agreed with the sleeve's rules.
+  int get mlVerdictCount => repRows.where((r) => r.ml != null).length;
+  int get mlAgreeCount => repRows.where((r) => r.ml?.agree ?? false).length;
 
   double? get meanScore => reps.isEmpty
       ? null
@@ -735,6 +769,7 @@ class SessionState extends ChangeNotifier {
           durationS: 0,
           setNumber: currentSetNumber,
           phases: _takePhases(),
+          ml: _takePendingMl(counted: false),
         ));
 
       case RehabEvent.setComplete:
@@ -817,9 +852,76 @@ class SessionState extends ChangeNotifier {
       targetAngleDeg: effectiveTargetDeg,
       tempoMinS: effectiveTempoMinS,
       tempoMaxS: effectiveTempoMaxS,
+      ml: _takePendingMl(counted: true),
     );
     if (pending != null) _pendingPrinted = null;
     repRows.add(row);
+  }
+
+  /// The held `# ML` verdict, if it is fresh and for this kind of row.
+  MlVerdict? _takePendingMl({required bool counted}) {
+    final p = _pendingMl;
+    if (p == null) return null;
+    _pendingMl = null;
+    if (DateTime.now().difference(p.at) > printedPairingWindow) return null;
+    if (p.message.flag('counted') != counted) return null;
+    return mlVerdictFrom(p.message);
+  }
+
+  /// A verdict line's fields as an [MlVerdict]; null for any other `# ML` line.
+  static MlVerdict? mlVerdictFrom(SleeveMessage m) {
+    if (m.kind != SleeveMessageKind.ml || m.str('part') != 'verdict') {
+      return null;
+    }
+    return MlVerdict(
+      label: m.str('label') ?? '?',
+      confidencePercent: m.num_('confidencePct') ?? 0,
+      rules: m.str('rules') ?? '',
+      agree: m.flag('agree'),
+      micros: m.int_('micros'),
+    );
+  }
+
+  /// Attach a verdict to the row it describes: the counted row just made, or
+  /// the passive row. If that row has not arrived yet, hold the line.
+  void _attachMl(SleeveMessage m) {
+    final verdict = mlVerdictFrom(m);
+    if (verdict == null) return;
+    final counted = m.flag('counted');
+    final row = lastRow;
+    if (row != null &&
+        row.ml == null &&
+        (counted ? row.counted : row.outcome == RepOutcome.passive)) {
+      repRows[repRows.length - 1] = row.withPrintedExtras(ml: verdict);
+    } else {
+      _pendingMl = _PendingPrinted(m);
+    }
+  }
+
+  void _noteMlStatus(SleeveMessage m) {
+    mlAvailable = true;
+    switch (m.str('part')) {
+      case 'verdict':
+        mlShadowOn = true;
+      case 'model':
+        mlModelId = m.str('modelId');
+        final on = m.fields['shadowOn'];
+        if (on is bool) mlShadowOn = on;
+      case 'shadow':
+        mlShadowOn = m.flag('shadowOn');
+      case 'selftest':
+        mlSelftestMatched = m.int_('matched');
+        mlSelftestCases = m.int_('cases');
+        mlSelftestPass = m.flag('pass');
+        final worst = m.int_('worstUs');
+        if (worst != null) mlWorstMicros = worst;
+      case 'stats':
+        mlScoredSinceBoot = m.int_('scored');
+        mlAgreedSinceBoot = m.int_('agreed');
+        mlWorstMicros = m.int_('worstUs');
+      default:
+        break;
+    }
   }
 
   SleeveMessage? _freshPending() {
@@ -857,6 +959,10 @@ class SessionState extends ChangeNotifier {
       hapticRoutingSupported = false;
     }
     if (t.contains('Unknown command "hm"')) hapticRoutingSupported = false;
+    if (t.contains('Unknown command "m?"') ||
+        t.contains('Unknown command "mt"')) {
+      mlAvailable = false;
+    }
     if (t.contains('# HAPTIC')) hapticRoutingSupported = true;
   }
 
@@ -909,6 +1015,7 @@ class SessionState extends ChangeNotifier {
             setNumber: row.setNumber,
             neededDeg: m.num_('neededDeg') ?? row.neededDeg,
             fatigue: row.fatigue,
+            ml: row.ml,
           );
         }
 
@@ -998,6 +1105,12 @@ class SessionState extends ChangeNotifier {
         final hc = m.fields['channels'];
         if (hc is double) hapticChannels = hc.round();
 
+      case SleeveMessageKind.ml:
+        // The model's second opinion. Recorded beside the rep, never used to
+        // change it: the firmware runs the model in shadow mode.
+        _noteMlStatus(m);
+        _attachMl(m);
+
       case SleeveMessageKind.formFault:
       case SleeveMessageKind.paceVerdict:
       case SleeveMessageKind.sessionFlow:
@@ -1048,6 +1161,7 @@ class SessionState extends ChangeNotifier {
     _lastRecordedMs = -1000;
     _faultOpenedMs = null;
     _pendingPrinted = null;
+    _pendingMl = null;
     _phases.clear();
     _lastCompletedPhases = null;
     _lastRepState = RepState.ready;
