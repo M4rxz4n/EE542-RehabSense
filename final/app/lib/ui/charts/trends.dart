@@ -457,7 +457,7 @@ class FatigueTrendChart extends StatelessWidget {
 /// Legend items for the fatigue chart. Kept beside the chart so the three
 /// series are named in text, not by colour alone.
 List<LegendItem> fatigueLegend() => const [
-      LegendItem('Range', Color(0xFF2F9FD4)),
-      LegendItem('Effort', Color(0xFFDE6A45)),
-      LegendItem('Rep time', Color(0xFFA855B8)),
+      LegendItem('Range', Color(0xFF2EB8FF)),
+      LegendItem('Effort', Color(0xFFFF6B3D)),
+      LegendItem('Rep time', Color(0xFFC86BFF)),
     ];

@@ -91,3 +91,26 @@ Keep `--target-angle` equal to the device's target angle.
 
 1. **Save the IMU signals in the session export.** Today the app saves only angle and EMG, so the 9 IMU features can't be used on real data.
 2. **Record staged sessions.** For example, 5 clean, 5 shoulder hike, 5 passive and 5 partial reps per set, with a `protocol.csv` saying which block was which (guide, Step 3). Labels that don't come from the firmware let the model be compared against the firmware, instead of only imitating it.
+
+## ML inside the phone app (`models_mobile/`, `rsml/mobile.py`)
+
+The Flutter app scores every rep on the phone and shows `ML: <label> · <confidence>%`
+under each row of the Session tab's rep table (tap a row for the reason).
+
+- **Model:** same random forest and 17 angle + EMG features as `models_real/`, retrained
+  with one change so Dart can reproduce it exactly: velocity is smoothed with a 9-point
+  moving average instead of SciPy's Butterworth filter. Leave-one-session-out macro-F1
+  **0.694** (agreement 79.5%), the same as the SciPy version (0.70).
+- **App code:** `final/app/lib/ml/` (`rep_features.dart` = port of `rsml/mobile.py`,
+  `rep_model.g.dart` = generated forest, `ml_scorer.dart` = live scorer).
+  `SessionState` feeds it every FeatureFrame and every rep event; a rep is scored 0.5 s
+  after its event. Verdicts are stored in `mlByAtUs`, next to `repRows`, so saved
+  sessions and RepRow are unchanged. Passive swings advance the window but get no verdict.
+- **Parity test:** `final/app/test/ml_parity_test.dart` runs 12 real reps from the
+  recordings through the Dart code and checks features and probabilities against Python.
+
+Retrain and re-export after recording more sessions:
+
+    python -m rsml.mobile train  --src data/recordings --out models_mobile
+    python -m rsml.mobile export --app ../app
+    cd ../app && flutter test test/ml_parity_test.dart

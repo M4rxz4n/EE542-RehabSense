@@ -42,9 +42,9 @@ abstract final class ChartPalette {
   /// Categorical series, in fixed assignment order. Darker siblings of the
   /// app's blue, orange and purple. Validated — see the library comment.
   static const List<Color> series = [
-    Color(0xFF2F9FD4),
-    Color(0xFFDE6A45),
-    Color(0xFFA855B8),
+    Color(0xFF2EB8FF),
+    Color(0xFFFF6B3D),
+    Color(0xFFC86BFF),
   ];
 
   static Color seriesAt(int i) => series[i % series.length];

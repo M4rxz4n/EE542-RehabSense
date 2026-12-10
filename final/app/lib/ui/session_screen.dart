@@ -251,7 +251,7 @@ class _SessionScreenState extends State<SessionScreen> {
                     'criterion and comes back down. Drag sideways to move '
                     'through time; press and hold for exact values.',
                 legend: [
-                  const LegendItem('Elbow angle', Color(0xFF2F9FD4)),
+                  const LegendItem('Elbow angle', Color(0xFF2EB8FF)),
                   LegendItem(
                       'Counts above ${v.config.peakAngleDeg.round()}°',
                       RehabColors.good,
@@ -299,7 +299,7 @@ class _SessionScreenState extends State<SessionScreen> {
                     'panels, because degrees and percent on one pair of axes '
                     'would invent a crossing point that means nothing.',
                 legend: [
-                  const LegendItem('Biceps effort', Color(0xFFDE6A45)),
+                  const LegendItem('Biceps effort', Color(0xFFFF6B3D)),
                   const LegendItem('Muscle working', RehabColors.muscle),
                   if (v.config.muscleOnPercent != null)
                     LegendItem(
@@ -365,9 +365,9 @@ class _SessionScreenState extends State<SessionScreen> {
                     : 'Slow and controlled is good. Bars far above the band '
                         'usually mean a pause mid-rep.',
                 legend: const [
-                  LegendItem('Lift', Color(0xFF2F9FD4)),
-                  LegendItem('Hold', Color(0xFFA855B8)),
-                  LegendItem('Lower', Color(0xFFDE6A45)),
+                  LegendItem('Lift', Color(0xFF2EB8FF)),
+                  LegendItem('Hold', Color(0xFFC86BFF)),
+                  LegendItem('Lower', Color(0xFFFF6B3D)),
                   LegendItem('Outside the ideal pace', RehabColors.warn),
                 ],
                 child: RepDurationBars(

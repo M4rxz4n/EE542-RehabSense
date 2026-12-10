@@ -36,6 +36,7 @@ import '../session/session_store.dart';
 import '../sim/demo_driver.dart';
 import 'calibration_screen.dart';
 import 'developer_screen.dart';
+import 'ml_screen.dart';
 import 'patient_screen.dart';
 import 'progress_screen.dart';
 import 'session_screen.dart';
@@ -59,7 +60,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-enum _Tab { exercise, calibrate, session, progress, therapist }
+enum _Tab { exercise, calibrate, session, ml, progress, therapist }
 
 class _AppShellState extends State<AppShell> {
   _Tab _tab = _Tab.exercise;
@@ -242,6 +243,7 @@ class _AppShellState extends State<AppShell> {
         _Tab.exercise => 'Exercise',
         _Tab.calibrate => 'Calibrate',
         _Tab.session => _loaded == null ? 'This session' : 'Saved session',
+        _Tab.ml => 'ML predictions',
         _Tab.progress => 'Progress',
         _Tab.therapist => 'Therapist',
       };
@@ -265,6 +267,10 @@ class _AppShellState extends State<AppShell> {
             label: 'Session',
           ),
           NavigationDestination(
+            icon: Icon(Icons.psychology_outlined),
+            label: 'ML',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.trending_up),
             label: 'Progress',
           ),
@@ -285,6 +291,7 @@ class _AppShellState extends State<AppShell> {
             onCloseLoaded:
                 _loaded == null ? null : () => setState(() => _loaded = null),
           ),
+        _Tab.ml => MlScreen(state: widget.state),
         _Tab.progress => ProgressScreen(
             store: widget.store,
             onOpenSession: _openSaved,

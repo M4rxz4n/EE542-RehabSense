@@ -1,0 +1,11 @@
+macro-F1 0.694
+               precision    recall  f1-score   support
+
+        clean      0.852     0.893     0.872       103
+ form_flagged      0.755     0.804     0.779        46
+   low_biceps      0.833     0.435     0.571        23
+partial_range      0.500     0.615     0.552        13
+
+     accuracy                          0.795       185
+    macro avg      0.735     0.687     0.694       185
+ weighted avg      0.801     0.795     0.789       185

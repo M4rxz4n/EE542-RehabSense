@@ -397,7 +397,7 @@ class _AngleTrend extends StatelessWidget {
           'spans that session\'s lowest to highest rep, so a rising average '
           'with a widening band means less consistency, not more range.',
       legend: const [
-        LegendItem('Mean peak angle', Color(0xFF2F9FD4)),
+        LegendItem('Mean peak angle', Color(0xFF2EB8FF)),
         LegendItem('Therapist target', RehabColors.inkFaint, dashed: true),
       ],
       child: TrendChart(
@@ -448,9 +448,9 @@ class _TimingTrend extends StatelessWidget {
           : 'Needs the live feature stream to time the phases, which a session '
               'saved without one does not carry.',
       legend: const [
-        LegendItem('Lift', Color(0xFF2F9FD4)),
-        LegendItem('Hold', Color(0xFFA855B8)),
-        LegendItem('Lower', Color(0xFFDE6A45)),
+        LegendItem('Lift', Color(0xFF2EB8FF)),
+        LegendItem('Hold', Color(0xFFC86BFF)),
+        LegendItem('Lower', Color(0xFFFF6B3D)),
       ],
       child: any
           ? TrendChart(
@@ -505,7 +505,7 @@ class _PaceTrend extends StatelessWidget {
           'because this asks whether the movement was deliberate rather than '
           'whether it scored well.',
       legend: const [
-        LegendItem('At a controlled pace', Color(0xFF2F9FD4)),
+        LegendItem('At a controlled pace', Color(0xFF2EB8FF)),
       ],
       child: TrendChart(
         selected: selected,
@@ -551,8 +551,8 @@ class _EffortTrend extends StatelessWidget {
           '150% mean the calibration squeeze was too gentle, so the whole '
           'session\'s percentages are compressed.',
       legend: const [
-        LegendItem('While curling', Color(0xFFDE6A45)),
-        LegendItem('At rest', Color(0xFF2F9FD4)),
+        LegendItem('While curling', Color(0xFFFF6B3D)),
+        LegendItem('At rest', Color(0xFF2EB8FF)),
       ],
       child: TrendChart(
         selected: selected,

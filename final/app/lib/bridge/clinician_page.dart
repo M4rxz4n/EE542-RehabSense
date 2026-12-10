@@ -25,14 +25,14 @@ const String clinicianPageHtml = r'''<!doctype html>
     --surface-high: #212830;
     --divider: #2c343d;
     --ink: #f2f5f7;
-    --ink-soft: #a7b2bd;
-    --ink-faint: #6b7681;
-    --actual: #4fc3f7;
-    --muscle: #ff8a65;
-    --good: #66bb6a;
-    --warn: #ffb74d;
-    --bad: #ef5350;
-    --hold: #ba68c8;
+    --ink-soft: #bac5d0;
+    --ink-faint: #808c98;
+    --actual: #38d9ff;
+    --muscle: #ff7a3d;
+    --good: #34d399;
+    --warn: #ffc21a;
+    --bad: #ff4d5e;
+    --hold: #d07cff;
   }
   * { box-sizing: border-box; }
   body {
@@ -173,6 +173,13 @@ const String clinicianPageHtml = r'''<!doctype html>
     </div>
   </div>
 
+  <div class="card">
+    <h2>ML prediction, live</h2>
+    <p class="hint">The phone's model scores each rep half a second after the
+      sleeve counts it. A second opinion; the sleeve's count is the official one.</p>
+    <div id="mlBox"><div class="empty">No predictions yet.</div></div>
+  </div>
+
   <div class="cols">
     <div class="card">
       <h2>Repetitions</h2>
@@ -253,13 +260,15 @@ const String clinicianPageHtml = r'''<!doctype html>
       case "event":      log.unshift(m); log = log.slice(0, 200);
                          renderLog(); break;
       case "rep":        reps.push(m); renderReps(); renderTiles(); break;
+      case "ml":         ml.push(m); renderMl(); break;
       case "status":     status = m; renderDevice(); renderTiles(); break;
       case "config":     applyConfig(m); break;
       case "calibration": calib = m; renderDevice(); break;
       case "link":       if (m.state !== "ready") setConn("stale", m.label);
                          else setConn("live", "connected");
                          break;
-      case "session":    if (m.started) { trace = []; reps = []; log = []; }
+      case "session":    if (m.started) { trace = []; reps = []; log = []; ml = [];
+                           renderMl(); }
                          renderAll(); break;
       case "ping":       break;
       default: break;
@@ -395,7 +404,7 @@ const String clinicianPageHtml = r'''<!doctype html>
 
     // Gridlines every 30 degrees.
     ctx.strokeStyle = "rgba(255,255,255,.055)";
-    ctx.fillStyle = "#6b7681";
+    ctx.fillStyle = "#808c98";
     ctx.font = "10px -apple-system, Segoe UI, Roboto, sans-serif";
     ctx.lineWidth = 1;
     for (var g = 0; g <= maxY; g += 30) {
@@ -405,9 +414,9 @@ const String clinicianPageHtml = r'''<!doctype html>
     }
 
     // The criterion, and the therapist target behind it.
-    dashLine(ctx, padL, y(cfg.peak), w - padR, y(cfg.peak), "#66bb6a", 1.8);
+    dashLine(ctx, padL, y(cfg.peak), w - padR, y(cfg.peak), "#34d399", 1.8);
     dashLine(ctx, padL, y(cfg.target), w - padR, y(cfg.target),
-             "#6b7681", 1);
+             "#808c98", 1);
 
     if (trace.length > 1) {
       ctx.beginPath();
@@ -415,12 +424,12 @@ const String clinicianPageHtml = r'''<!doctype html>
         var px = x(i), py = y(trace[i].angle);
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
-      ctx.strokeStyle = "#4fc3f7";
+      ctx.strokeStyle = "#38d9ff";
       ctx.lineWidth = 2;
       ctx.lineJoin = "round";
       ctx.stroke();
     } else {
-      ctx.fillStyle = "#6b7681";
+      ctx.fillStyle = "#808c98";
       ctx.fillText("waiting for the stream", padL + 6, padT + 16);
     }
   }
@@ -437,7 +446,7 @@ const String clinicianPageHtml = r'''<!doctype html>
     }
 
     ctx.strokeStyle = "rgba(255,255,255,.055)";
-    ctx.fillStyle = "#6b7681";
+    ctx.fillStyle = "#808c98";
     ctx.font = "10px -apple-system, Segoe UI, Roboto, sans-serif";
     for (var g = 0; g <= 1.2; g += 0.25) {
       ctx.beginPath(); ctx.moveTo(padL, y(g)); ctx.lineTo(w - padR, y(g));
@@ -463,7 +472,7 @@ const String clinicianPageHtml = r'''<!doctype html>
         var px = x(j), py = y(trace[j].env);
         if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
-      ctx.strokeStyle = "#ff8a65";
+      ctx.strokeStyle = "#ff7a3d";
       ctx.lineWidth = 2;
       ctx.lineJoin = "round";
       ctx.stroke();
@@ -480,6 +489,70 @@ const String clinicianPageHtml = r'''<!doctype html>
   }
 
   // ---- tables ----------------------------------------------------------
+  var ml = [];
+  var ML_NAMES = { clean: "Good rep", form_flagged: "Check your form",
+                   low_biceps: "Use your biceps more", partial_range: "Bend further" };
+  var ML_COLOURS = { clean: "var(--good)", form_flagged: "var(--warn)",
+                     low_biceps: "var(--muscle)", partial_range: "var(--hold)" };
+  function mlFeedback(recent) {
+    if (recent.length < 3) return "";
+    function n(l) { return recent.filter(function (v) { return v.label === l; }).length; }
+    var last = " of the last " + recent.length + " reps";
+    if (n("low_biceps") >= 3) return n("low_biceps") + last +
+      " had low biceps effort. Cue: squeeze the muscle at the front of the upper arm while lifting.";
+    if (n("partial_range") >= 3) return n("partial_range") + last +
+      " stopped short. Cue: bring the hand all the way up toward the shoulder.";
+    if (n("form_flagged") >= 3) return n("form_flagged") + last +
+      " need better form. Cue: elbow tucked at the side, lift and lower slowly, no swinging or shoulder lift.";
+    if (n("clean") >= recent.length - 1) return "The last reps look good.";
+    return "Mixed results on the last reps; no single pattern yet.";
+  }
+  function renderMl() {
+    var box = document.getElementById("mlBox");
+    if (!box) return;
+    box.textContent = "";
+    if (!ml.length) {
+      var e = document.createElement("div"); e.className = "empty";
+      e.textContent = "No predictions yet."; box.appendChild(e); return;
+    }
+    var v = ml[ml.length - 1];
+    var big = document.createElement("div");
+    big.style.cssText = "font-size:28px;font-weight:600;color:" + (ML_COLOURS[v.label] || "var(--ink)");
+    big.textContent = (ML_NAMES[v.label] || v.label) + "  " + Math.round(v.confidence * 100) + "%";
+    box.appendChild(big);
+    (v.advice || []).forEach(function (a) {
+      var li = document.createElement("p");
+      li.style.cssText = "margin:4px 0;font-size:14px";
+      li.textContent = "\u2022 " + a;
+      box.appendChild(li);
+    });
+    var probs = v.probabilities || {};
+    Object.keys(ML_NAMES).forEach(function (k) {
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px";
+      var lab = document.createElement("span"); lab.style.width = "110px";
+      lab.textContent = ML_NAMES[k];
+      var bar = document.createElement("span");
+      bar.style.cssText = "flex:1;height:8px;border-radius:4px;background:var(--surface-high);overflow:hidden";
+      var fill = document.createElement("span");
+      fill.style.cssText = "display:block;height:100%;width:" + Math.round((probs[k] || 0) * 100) +
+        "%;background:" + ML_COLOURS[k];
+      bar.appendChild(fill);
+      var pct = document.createElement("span"); pct.style.cssText = "width:40px;text-align:right;color:var(--ink-soft)";
+      pct.textContent = Math.round((probs[k] || 0) * 100) + "%";
+      row.appendChild(lab); row.appendChild(bar); row.appendChild(pct); box.appendChild(row);
+    });
+    var fb = mlFeedback(ml.slice(-5));
+    if (fb) {
+      var f = document.createElement("p");
+      f.style.cssText = "margin:10px 0 0;padding:10px;border-radius:8px;background:var(--surface-high)";
+      f.textContent = fb; box.appendChild(f);
+    }
+    var foot = document.createElement("p"); foot.className = "hint";
+    foot.textContent = ml.length + " reps scored this session.";
+    box.appendChild(foot);
+  }
+
   function renderReps() {
     var wrap = document.getElementById("repTableWrap");
     if (!reps.length) {

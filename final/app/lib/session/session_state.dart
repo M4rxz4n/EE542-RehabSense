@@ -58,6 +58,7 @@ import '../protocol/frames.dart';
 import '../protocol/sleeve_messages.dart';
 import '../protocol/status.dart';
 import '../protocol/xfer.dart';
+import '../ml/ml_scorer.dart';
 import 'rep_log.dart';
 import 'session_record.dart';
 
@@ -291,6 +292,10 @@ class SessionState extends ChangeNotifier {
   final List<TraceSample> _record = [];
   List<TraceSample> get record => List.unmodifiable(_record);
 
+  /// Device time of the first recorded frame: record sample tMs are
+  /// measured from here, so rep events (device time) line up with them.
+  int? get recordT0Us => _recordT0Us;
+
   /// Cap on the recording, about two hours at [recordHz]. A session that runs
   /// past it keeps counting reps and stops extending the trace, which is the
   /// right way round: the reps are the data, the trace is context.
@@ -300,6 +305,11 @@ class SessionState extends ChangeNotifier {
   int _lastRecordedMs = -1000;
 
   final List<RepRow> repRows = [];
+
+  /// On-phone ML verdicts, keyed by the rep event's timestamp (RepRow.atUs).
+  /// Kept beside repRows, not inside them, so saved sessions are unchanged.
+  final Map<int, MlVerdict> mlByAtUs = {};
+  final MlScorer _ml = MlScorer();
   final List<SetRating> ratings = [];
   final List<FaultSpan> faults = [];
   int? _faultOpenedMs;
@@ -636,6 +646,25 @@ class SessionState extends ChangeNotifier {
 
     _appendToRecord(f, ch);
 
+    // On-phone ML: fed every frame; a rep is scored 0.5 s after its event.
+    _ml.onFrame(f.tUs, f.elbowAngleDeg, f.envelope[ch]);
+    final verdicts = _ml.takeVerdicts();
+    if (verdicts.isNotEmpty) {
+      for (final v in verdicts) {
+        mlByAtUs[v.atUs] = v;
+        // Also to the clinician bridge, so a laptop watching the session
+        // gets the same live prediction.
+        _emit('ml', {
+          'at_us': v.atUs,
+          'label': v.label,
+          'confidence': v.confidence,
+          'probabilities': v.probabilities,
+          'advice': [for (final a in v.advice) a.instruction],
+        });
+      }
+      notifyListeners();
+    }
+
     // Thinned for the bridge: 20 Hz over a WebSocket to a browser is fine,
     // but there is no reason to send every frame when a clinician is reading
     // a trace, and halving it halves the phone's upstream work.
@@ -694,6 +723,7 @@ class SessionState extends ChangeNotifier {
 
     switch (kind) {
       case RehabEvent.repComplete:
+        _ml.onRepEvent(e.tUs, effectiveTargetDeg);
         if (e.payload.length >= RepComplete.bytes) {
           final rep = RepComplete.parse(e.payload);
           reps.add(rep);
@@ -705,6 +735,7 @@ class SessionState extends ChangeNotifier {
         }
 
       case RehabEvent.repAbandoned:
+        _ml.onRepEvent(e.tUs, effectiveTargetDeg);
         final partial = RepAbandoned.tryParse(e.payload);
         if (partial != null) {
           detail = 'peak ${partial.peakAngleDeg.toStringAsFixed(0)}°, '
@@ -721,6 +752,7 @@ class SessionState extends ChangeNotifier {
         }
 
       case RehabEvent.passiveSwing:
+        _ml.onRepEvent(e.tUs, effectiveTargetDeg, score: false);
         // Worth logging prominently: it looks like a missed rep to a patient,
         // and it is the demo item that proves activation gating works. The
         // peak angle and the activation ratio arrive on the printed line, so
@@ -1035,6 +1067,8 @@ class SessionState extends ChangeNotifier {
   void _resetRecording() {
     reps.clear();
     repRows.clear();
+    mlByAtUs.clear();
+    _ml.reset();
     log.clear();
     _trace.clear();
     _record.clear();

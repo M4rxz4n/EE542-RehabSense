@@ -102,6 +102,10 @@ class DemoDriver {
   bool _calibrated = false;
   bool _resting = false;
   bool _sessionDone = false;
+
+  /// Ends the rest and starts the next set by itself, as the sleeve does
+  /// (rep.cpp updateRest). Start set still skips the rest early.
+  Timer? _restTimer;
   bool _paceOn = true;
   int _setNumber = 1;
   int _partials = 0;
@@ -174,6 +178,8 @@ class DemoDriver {
   }
 
   void stop() {
+    _restTimer?.cancel();
+    _restTimer = null;
     _tick?.cancel();
     _status?.cancel();
     _calib?.cancel();
@@ -232,6 +238,8 @@ class DemoDriver {
         _beginSet();
 
       case Cmd.stopSession:
+        _restTimer?.cancel();
+        _restTimer = null;
         _sessionRunning = false;
         _resting = false;
         _sessionDone = true;
@@ -505,6 +513,8 @@ class DemoDriver {
   }
 
   void _beginSet() {
+    _restTimer?.cancel();
+    _restTimer = null;
     _sessionRunning = true;
     _resting = false;
     _sessionDone = false;
@@ -820,7 +830,13 @@ class DemoDriver {
       _sessionRunning = false;
       _resting = _setNumber < _cfg.setCount;
       _sessionDone = !_resting;
-      if (_resting) _setNumber++;
+      if (_resting) {
+        _setNumber++;
+        _restTimer?.cancel();
+        _restTimer = Timer(Duration(seconds: _cfg.restSeconds), () {
+          if (_resting && _tick != null) _beginSet();
+        });
+      }
       _phase = _Phase.idle;
       _event(RehabEvent.stateChange, [FwState.standby.wire]);
       _sayStatusLines();

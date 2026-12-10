@@ -27,6 +27,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../ml/ml_compare.dart';
 import '../protocol/enums.dart';
 import '../session/rep_log.dart';
 import '../session/session_record.dart';
@@ -34,6 +35,7 @@ import '../session/session_state.dart';
 import 'charts/chart_kit.dart';
 import 'charts/time_series.dart';
 import 'charts/trends.dart';
+import 'ml_screen.dart';
 import 'theme.dart';
 
 class TherapistScreen extends StatelessWidget {
@@ -52,6 +54,10 @@ class TherapistScreen extends StatelessWidget {
             children: [
               _Alerts(state: state),
               _LiveStrip(state: state),
+              MlLiveCard(
+                summary: MlSummary.of(state.repRows, state.mlByAtUs),
+                title: 'ML prediction, live',
+              ),
               _LiveCharts(state: state),
               _FatigueCard(state: state),
               _PainEffortCard(state: state),
@@ -227,7 +233,7 @@ class _LiveCharts extends StatelessWidget {
           title: 'Elbow angle, last 30 seconds',
           subtitle: 'The dashed line is the angle a rep must reach to count.',
           legend: [
-            const LegendItem('Elbow angle', Color(0xFF2F9FD4)),
+            const LegendItem('Elbow angle', Color(0xFF2EB8FF)),
             LegendItem('Counts above ${state.effectivePeakDeg.round()}°',
                 RehabColors.good,
                 dashed: true),
@@ -251,7 +257,7 @@ class _LiveCharts extends StatelessWidget {
               'where the sleeve judged the muscle to be working — a rep needs '
               'that, which is what rejects an arm being lifted for the patient.',
           legend: const [
-            LegendItem('Biceps effort', Color(0xFFDE6A45)),
+            LegendItem('Biceps effort', Color(0xFFFF6B3D)),
             LegendItem('Muscle working', RehabColors.muscle),
           ],
           child: LiveTraceChart(
@@ -314,8 +320,8 @@ class _PainEffortCard extends StatelessWidget {
           'they declined to rate, which is not the same as a zero and is drawn '
           'as a gap rather than a point on the floor.',
       legend: const [
-        LegendItem('Pain', Color(0xFFDE6A45)),
-        LegendItem('Effort', Color(0xFF2F9FD4)),
+        LegendItem('Pain', Color(0xFFFF6B3D)),
+        LegendItem('Effort', Color(0xFF2EB8FF)),
       ],
       child: rated.isEmpty
           ? const ChartEmpty(

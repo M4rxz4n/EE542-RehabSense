@@ -25,24 +25,24 @@ abstract final class RehabColors {
   static const Color divider = Color(0xFF2C343D);
 
   static const Color ink = Color(0xFFF2F5F7);
-  static const Color inkSoft = Color(0xFFA7B2BD);
-  static const Color inkFaint = Color(0xFF6B7681);
+  static const Color inkSoft = Color(0xFFBAC5D0);
+  static const Color inkFaint = Color(0xFF808C98);
 
   /// Where the arm is now.
-  static const Color actual = Color(0xFF4FC3F7);
+  static const Color actual = Color(0xFF38D9FF);
 
   /// Where it should be. Deliberately dimmer than [actual]: the ghost is
   /// reference, not the subject.
-  static const Color target = Color(0xFF5A6B7A);
+  static const Color target = Color(0xFF6E8294);
 
-  static const Color good = Color(0xFF66BB6A);
-  static const Color warn = Color(0xFFFFB74D);
-  static const Color bad = Color(0xFFEF5350);
+  static const Color good = Color(0xFF34D399);
+  static const Color warn = Color(0xFFFFC21A);
+  static const Color bad = Color(0xFFFF4D5E);
 
   /// Muscle activity. Warm, so it never reads as a position cue.
-  static const Color muscle = Color(0xFFFF8A65);
+  static const Color muscle = Color(0xFFFF7A3D);
 
-  static const Color hold = Color(0xFFBA68C8);
+  static const Color hold = Color(0xFFD07CFF);
 }
 
 abstract final class RehabText {
