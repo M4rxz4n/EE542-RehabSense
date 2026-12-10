@@ -1,0 +1,12 @@
+{
+  "source": "recorded (RehabSense app saved sessions)",
+  "classes": [
+    "clean",
+    "form_flagged",
+    "low_biceps",
+    "partial_range"
+  ],
+  "excluded": [
+    "simulated patient"
+  ]
+}

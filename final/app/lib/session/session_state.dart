@@ -522,8 +522,16 @@ class SessionState extends ChangeNotifier {
 
   int get currentSetNumber => _setPosition.set;
 
+  /// The newest word on calibration: the sleeve's "=== Calibration done ==="
+  /// or a `# LIVE` line, whichever came last. Reading `# LIVE` alone left
+  /// "Not calibrated" on screen after a Start that calibrated first, because
+  /// the only `# LIVE` the app had was the one from before calibration.
+  bool? _calibratedNow;
+
   bool get isCalibrated =>
-      sleeveLive?.calibrated ?? (calibration?.isCalibrated ?? false);
+      _calibratedNow ??
+      sleeveLive?.calibrated ??
+      (calibration?.isCalibrated ?? false);
 
   bool get isResting => _setPosition.resting;
   bool get isSessionDone => _setPosition.done;
@@ -534,7 +542,20 @@ class SessionState extends ChangeNotifier {
   void _moveSets(SetPosition next) {
     if (next == _setPosition) return;
     final wasResting = _setPosition.resting;
+    final before = _setPosition;
     _setPosition = next;
+    // In the Developer event log, so a pasted log shows what the app thought.
+    if (before.set != next.set ||
+        before.resting != next.resting ||
+        before.done != next.done) {
+      log.add(LoggedEvent(0, 0, 'App set',
+          detail: next.done
+              ? 'session over (${next.label})'
+              : next.resting
+                  ? '${next.label} done, resting'
+                  : next.label));
+      if (log.length > 500) log.removeAt(0);
+    }
     _emit('sets', {
       'set': next.set,
       'sets': next.sets,
@@ -1038,6 +1059,14 @@ class SessionState extends ChangeNotifier {
 
   void _onMessage(SleeveMessage m) {
     _moveSets(applySleeveLine(_setPosition, m.raw, DateTime.now()));
+    final raw = m.raw;
+    if (raw.contains('=== Calibration done ===')) {
+      _calibratedNow = true;
+      _scheduleResync(); // the sleeve starts a session after a Start-calibrate
+    } else if (raw.contains('=== Calibration ===') ||
+        raw.contains('=== Calibration stopped')) {
+      _calibratedNow = false;
+    }
     messages.add(m);
     while (messages.length > messageCapacity) {
       messages.removeAt(0);
@@ -1053,6 +1082,7 @@ class SessionState extends ChangeNotifier {
         final live = SleeveLive.fromMessage(m);
         if (live != null) {
           sleeveLive = live;
+          _calibratedNow = live.calibrated;
           paceOn = live.paceOn;
           autoPaused = live.paused;
         }

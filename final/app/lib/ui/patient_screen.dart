@@ -908,6 +908,15 @@ class _RestingBanner extends StatelessWidget {
 
   final SessionState state;
 
+  /// Seconds to go, from the sleeve's own countdown (it prints one a second,
+  /// which also rebuilds this banner).
+  static String _left(SessionState state) {
+    final ends = state.setPosition.restEndsAt;
+    if (ends == null) return '';
+    final secs = ends.difference(DateTime.now()).inSeconds;
+    return secs > 0 ? 'Next set in $secs s. ' : '';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -925,9 +934,9 @@ class _RestingBanner extends StatelessWidget {
           Expanded(
             child: Text(
               'Set ${state.currentSetNumber} of ${state.effectiveSetCount} '
-              'done. Let your arm relax — curls during the rest are not '
-              'counted. Skip the rest when you are ready for set '
-              '${state.currentSetNumber + 1}.',
+              'done. ${_left(state)}Let your arm relax — curls during the '
+              'rest are not counted. Set ${state.currentSetNumber + 1} starts '
+              'by itself, or skip the rest when you are ready.',
               style: RehabText.body.copyWith(fontSize: 13),
             ),
           ),

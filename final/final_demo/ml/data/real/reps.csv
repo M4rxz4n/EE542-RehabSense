@@ -1,0 +1,280 @@
+rep_uid,subject,session,set,rep,target_angle,kind,label,fw_score,fw_flags,fw_tempo,fw_peak,folder
+0,sess01,1,0,0,110.0,partial,partial_range,,needed,,34.0,01 2026-10-21 v2 firmware
+1,sess01,1,0,1,110.0,partial,partial_range,,needed,,53.0,01 2026-10-21 v2 firmware
+2,sess01,1,0,2,110.0,rep,,,,too slow,90.3,01 2026-10-21 v2 firmware
+3,sess01,1,0,3,110.0,rep,,,,too slow,98.4,01 2026-10-21 v2 firmware
+4,sess01,1,0,4,110.0,rep,,,,too slow,95.9,01 2026-10-21 v2 firmware
+5,sess01,1,0,5,110.0,rep,,,,too slow,94.4,01 2026-10-21 v2 firmware
+6,sess01,1,0,6,110.0,rep,,,,too slow,92.3,01 2026-10-21 v2 firmware
+7,sess01,1,0,7,110.0,rep,,,,too slow,97.0,01 2026-10-21 v2 firmware
+8,sess01,1,0,8,110.0,rep,,,,too slow,96.0,01 2026-10-21 v2 firmware
+9,sess01,1,0,9,110.0,rep,,,,ok,97.4,01 2026-10-21 v2 firmware
+10,sess01,1,0,10,110.0,rep,,,,too slow,97.9,01 2026-10-21 v2 firmware
+11,sess01,1,0,11,110.0,rep,,,,too slow,93.7,01 2026-10-21 v2 firmware
+12,sess01,1,0,12,110.0,rep,,,,too slow,92.3,01 2026-10-21 v2 firmware
+13,sess01,1,0,13,110.0,rep,,,,too slow,96.7,01 2026-10-21 v2 firmware
+14,sess01,1,0,14,110.0,rep,,,,too slow,94.7,01 2026-10-21 v2 firmware
+15,sess01,1,0,15,110.0,rep,,,,too slow,93.2,01 2026-10-21 v2 firmware
+16,sess01,1,0,16,110.0,rep,,,,ok,90.9,01 2026-10-21 v2 firmware
+17,sess01,1,0,17,110.0,rep,,,,too slow,94.3,01 2026-10-21 v2 firmware
+18,sess01,1,0,18,110.0,rep,,,,too slow,95.8,01 2026-10-21 v2 firmware
+19,sess01,1,0,19,110.0,rep,,,,too slow,96.0,01 2026-10-21 v2 firmware
+20,sess01,1,0,20,110.0,rep,,,,too slow,91.1,01 2026-10-21 v2 firmware
+21,sess01,1,0,21,110.0,rep,,,,too slow,92.2,01 2026-10-21 v2 firmware
+22,sess01,1,0,22,110.0,rep,,,,too slow,91.8,01 2026-10-21 v2 firmware
+23,sess01,1,0,23,110.0,rep,,,,too slow,94.3,01 2026-10-21 v2 firmware
+24,sess01,1,0,24,110.0,rep,,,,ok,92.9,01 2026-10-21 v2 firmware
+25,sess01,1,0,25,110.0,rep,,,,ok,92.9,01 2026-10-21 v2 firmware
+26,sess01,1,0,26,110.0,rep,,,,too slow,92.4,01 2026-10-21 v2 firmware
+27,sess01,1,0,27,110.0,rep,,,,too slow,90.4,01 2026-10-21 v2 firmware
+28,sess01,1,0,28,110.0,rep,,,,too slow,94.1,01 2026-10-21 v2 firmware
+29,sess01,1,0,29,110.0,rep,,,,ok,95.3,01 2026-10-21 v2 firmware
+30,sess01,1,0,30,110.0,rep,,,,too slow,89.0,01 2026-10-21 v2 firmware
+31,sess01,1,0,31,110.0,rep,,,,ok,94.1,01 2026-10-21 v2 firmware
+32,sess01,1,0,32,110.0,rep,,,,ok,90.5,01 2026-10-21 v2 firmware
+33,sess01,1,0,33,110.0,rep,,,,too slow,89.7,01 2026-10-21 v2 firmware
+34,sess01,1,0,34,110.0,rep,,,,ok,89.7,01 2026-10-21 v2 firmware
+35,sess01,1,0,35,110.0,rep,,,,too slow,93.0,01 2026-10-21 v2 firmware
+36,sess02,1,0,36,90.0,partial,partial_range,,needed,,69.0,02 2026-10-23 v3 firmware 3 sets of 10
+37,sess02,1,0,37,90.0,partial,partial_range,,needed,,68.0,02 2026-10-23 v3 firmware 3 sets of 10
+38,sess02,1,0,38,90.0,rep,,82.0,,too fast,89.9,02 2026-10-23 v3 firmware 3 sets of 10
+39,sess02,1,0,39,90.0,rep,,98.0,,slow,94.4,02 2026-10-23 v3 firmware 3 sets of 10
+40,sess02,1,0,40,90.0,rep,,95.0,,too fast,103.0,02 2026-10-23 v3 firmware 3 sets of 10
+41,sess02,1,0,41,90.0,rep,,93.0,,too fast,104.2,02 2026-10-23 v3 firmware 3 sets of 10
+42,sess02,1,0,42,90.0,rep,,86.0,,too fast,108.0,02 2026-10-23 v3 firmware 3 sets of 10
+43,sess02,1,0,43,90.0,rep,,95.0,,too fast,105.1,02 2026-10-23 v3 firmware 3 sets of 10
+44,sess02,1,0,44,90.0,rep,,75.0,,slow,103.7,02 2026-10-23 v3 firmware 3 sets of 10
+45,sess02,1,0,45,90.0,rep,,77.0,,slow,109.6,02 2026-10-23 v3 firmware 3 sets of 10
+46,sess02,1,0,46,90.0,rep,,86.0,,too fast,105.6,02 2026-10-23 v3 firmware 3 sets of 10
+47,sess02,1,0,47,90.0,rep,,80.0,,slow,111.5,02 2026-10-23 v3 firmware 3 sets of 10
+48,sess02,1,0,48,90.0,rep,,84.0,,too fast,101.3,02 2026-10-23 v3 firmware 3 sets of 10
+49,sess02,1,0,49,90.0,rep,,85.0,,too fast,105.1,02 2026-10-23 v3 firmware 3 sets of 10
+50,sess02,1,0,50,90.0,rep,,86.0,,too fast,104.9,02 2026-10-23 v3 firmware 3 sets of 10
+51,sess02,1,0,51,90.0,rep,,83.0,,too fast,104.8,02 2026-10-23 v3 firmware 3 sets of 10
+52,sess02,1,0,52,90.0,rep,,83.0,,too fast,105.6,02 2026-10-23 v3 firmware 3 sets of 10
+53,sess02,1,0,53,90.0,rep,,86.0,,too fast,104.5,02 2026-10-23 v3 firmware 3 sets of 10
+54,sess02,1,0,54,90.0,rep,,84.0,,too fast,109.9,02 2026-10-23 v3 firmware 3 sets of 10
+55,sess02,1,0,55,90.0,rep,,88.0,,too fast,126.4,02 2026-10-23 v3 firmware 3 sets of 10
+56,sess02,1,0,56,90.0,rep,,99.0,,slow,128.3,02 2026-10-23 v3 firmware 3 sets of 10
+57,sess02,1,0,57,90.0,rep,,83.0,,too fast,117.8,02 2026-10-23 v3 firmware 3 sets of 10
+58,sess02,1,0,58,90.0,rep,,82.0,,too fast,103.9,02 2026-10-23 v3 firmware 3 sets of 10
+59,sess02,1,0,59,90.0,rep,,83.0,,too fast,113.2,02 2026-10-23 v3 firmware 3 sets of 10
+60,sess02,1,0,60,90.0,rep,,84.0,,too fast,114.6,02 2026-10-23 v3 firmware 3 sets of 10
+61,sess02,1,0,61,90.0,rep,,83.0,,too fast,114.1,02 2026-10-23 v3 firmware 3 sets of 10
+62,sess02,1,0,62,90.0,rep,,83.0,,too fast,114.1,02 2026-10-23 v3 firmware 3 sets of 10
+63,sess02,1,0,63,90.0,rep,,82.0,,too fast,114.3,02 2026-10-23 v3 firmware 3 sets of 10
+64,sess02,1,0,64,90.0,rep,,80.0,,too fast,113.9,02 2026-10-23 v3 firmware 3 sets of 10
+65,sess02,1,0,65,90.0,rep,,81.0,,too fast,115.0,02 2026-10-23 v3 firmware 3 sets of 10
+66,sess02,1,0,66,90.0,rep,,81.0,,too fast,115.1,02 2026-10-23 v3 firmware 3 sets of 10
+67,sess02,1,0,67,90.0,rep,,82.0,,too fast,114.3,02 2026-10-23 v3 firmware 3 sets of 10
+68,sess03,1,0,68,63.0,rep,,92.0,,too fast,67.2,03 2026-10-23 v3_old
+69,sess03,1,0,69,63.0,rep,,100.0,,ok,117.2,03 2026-10-23 v3_old
+70,sess03,1,0,70,63.0,rep,,100.0,,ok,126.0,03 2026-10-23 v3_old
+71,sess03,1,0,71,63.0,rep,,100.0,,ok,135.0,03 2026-10-23 v3_old
+72,sess03,1,0,72,63.0,rep,,100.0,,ok,131.1,03 2026-10-23 v3_old
+73,sess03,1,0,73,63.0,rep,,100.0,,ok,132.6,03 2026-10-23 v3_old
+74,sess03,1,0,74,63.0,rep,,100.0,,ok,130.9,03 2026-10-23 v3_old
+75,sess03,1,0,75,63.0,rep,,100.0,,ok,126.2,03 2026-10-23 v3_old
+76,sess03,1,0,76,63.0,rep,,100.0,,ok,121.9,03 2026-10-23 v3_old
+77,sess03,1,0,77,63.0,rep,,100.0,,ok,124.1,03 2026-10-23 v3_old
+78,sess03,1,0,78,63.0,rep,,93.0,,slow,114.7,03 2026-10-23 v3_old
+79,sess03,1,0,79,63.0,rep,,96.0,,slow,116.3,03 2026-10-23 v3_old
+80,sess03,1,0,80,63.0,rep,,100.0,,ok,118.9,03 2026-10-23 v3_old
+81,sess03,1,0,81,63.0,rep,,100.0,,ok,118.4,03 2026-10-23 v3_old
+82,sess03,1,0,82,63.0,rep,,100.0,,ok,116.8,03 2026-10-23 v3_old
+83,sess03,1,0,83,63.0,rep,,100.0,,ok,117.7,03 2026-10-23 v3_old
+84,sess03,1,0,84,63.0,rep,,100.0,,ok,118.8,03 2026-10-23 v3_old
+85,sess03,1,0,85,63.0,rep,,100.0,,ok,120.0,03 2026-10-23 v3_old
+86,sess03,1,0,86,63.0,rep,,100.0,,ok,131.8,03 2026-10-23 v3_old
+87,sess03,1,0,87,63.0,rep,,100.0,,ok,130.1,03 2026-10-23 v3_old
+88,sess03,1,0,88,63.0,rep,,90.0,,slow,125.9,03 2026-10-23 v3_old
+89,sess03,1,0,89,63.0,rep,,100.0,,ok,138.7,03 2026-10-23 v3_old
+90,sess03,1,0,90,63.0,rep,,97.0,,slow,128.8,03 2026-10-23 v3_old
+91,sess03,1,0,91,63.0,rep,,100.0,,ok,131.8,03 2026-10-23 v3_old
+92,sess03,1,0,92,63.0,rep,,100.0,,ok,136.0,03 2026-10-23 v3_old
+93,sess03,1,0,93,63.0,rep,,100.0,,ok,136.0,03 2026-10-23 v3_old
+94,sess03,1,0,94,63.0,rep,,100.0,,ok,133.5,03 2026-10-23 v3_old
+95,sess03,1,0,95,63.0,rep,,100.0,,ok,133.0,03 2026-10-23 v3_old
+96,sess03,1,0,96,63.0,rep,,100.0,,ok,133.8,03 2026-10-23 v3_old
+97,sess03,1,0,97,63.0,rep,,100.0,,ok,130.1,03 2026-10-23 v3_old
+98,sess04,1,1,98,72.0,rep,form_flagged,65.0,shoulder|momentum,ok,130.8,04 2026-10-28 no name
+99,sess04,1,1,99,72.0,rep,form_flagged,55.0,shoulder|momentum|drop,ok,127.1,04 2026-10-28 no name
+100,sess04,1,1,100,72.0,rep,form_flagged,55.0,shoulder|momentum|drop,ok,136.0,04 2026-10-28 no name
+101,sess04,1,1,101,72.0,rep,form_flagged,65.0,shoulder|momentum,ok,136.8,04 2026-10-28 no name
+102,sess04,1,0,102,72.0,partial,low_biceps,,passive,,133.0,04 2026-10-28 no name
+103,sess04,1,1,103,72.0,rep,form_flagged,55.0,shoulder|momentum|drop,ok,135.9,04 2026-10-28 no name
+104,sess04,1,1,104,72.0,rep,form_flagged,55.0,shoulder|momentum|drop,ok,133.7,04 2026-10-28 no name
+105,sess04,1,0,105,72.0,partial,low_biceps,,passive,,129.0,04 2026-10-28 no name
+106,sess04,1,1,106,72.0,rep,form_flagged,55.0,shoulder|momentum|drop,ok,130.9,04 2026-10-28 no name
+107,sess04,1,0,107,72.0,partial,low_biceps,,passive,,125.0,04 2026-10-28 no name
+108,sess04,1,1,108,72.0,rep,form_flagged,55.0,shoulder|momentum|drop,ok,131.9,04 2026-10-28 no name
+109,sess04,1,1,109,72.0,rep,form_flagged,53.0,shoulder|momentum|drop,too fast,132.1,04 2026-10-28 no name
+110,sess04,1,0,110,72.0,partial,low_biceps,,passive,,133.0,04 2026-10-28 no name
+111,sess04,1,1,111,72.0,rep,form_flagged,55.0,shoulder|momentum|drop,ok,129.9,04 2026-10-28 no name
+112,sess04,1,2,112,72.0,rep,form_flagged,52.0,shoulder|momentum|drop,too fast,129.2,04 2026-10-28 no name
+113,sess04,1,2,113,72.0,rep,form_flagged,51.0,shoulder|momentum|drop,too fast,129.9,04 2026-10-28 no name
+114,sess04,1,2,114,72.0,rep,form_flagged,50.0,shoulder|momentum|drop,too fast,135.8,04 2026-10-28 no name
+115,sess04,1,2,115,72.0,rep,form_flagged,50.0,shoulder|momentum|drop,too fast,135.0,04 2026-10-28 no name
+116,sess04,1,2,116,72.0,rep,form_flagged,51.0,shoulder|momentum|drop,too fast,118.9,04 2026-10-28 no name
+117,sess04,1,2,117,72.0,rep,form_flagged,47.0,shoulder|momentum|drop,too fast,135.3,04 2026-10-28 no name
+118,sess04,1,2,118,72.0,rep,form_flagged,54.0,shoulder|momentum|drop,too fast,139.8,04 2026-10-28 no name
+119,sess04,1,0,119,72.0,partial,low_biceps,,passive,,143.0,04 2026-10-28 no name
+120,sess04,1,2,120,72.0,rep,form_flagged,53.0,shoulder|momentum|drop,too fast,138.0,04 2026-10-28 no name
+121,sess04,1,2,121,72.0,rep,form_flagged,51.0,shoulder|momentum|drop,too fast,122.2,04 2026-10-28 no name
+122,sess04,1,2,122,72.0,rep,form_flagged,52.0,shoulder|momentum|drop,too fast,117.8,04 2026-10-28 no name
+123,sess04,1,3,123,72.0,rep,form_flagged,44.0,shoulder|momentum|drop,too fast,123.4,04 2026-10-28 no name
+124,sess04,1,3,124,72.0,rep,form_flagged,48.0,shoulder|momentum|drop,too fast,131.1,04 2026-10-28 no name
+125,sess04,1,3,125,72.0,rep,form_flagged,51.0,shoulder|momentum|drop,too fast,131.8,04 2026-10-28 no name
+126,sess04,1,3,126,72.0,rep,form_flagged,48.0,shoulder|momentum|drop,too fast,137.2,04 2026-10-28 no name
+127,sess04,1,3,127,72.0,rep,form_flagged,48.0,shoulder|momentum|drop,too fast,130.0,04 2026-10-28 no name
+128,sess04,1,0,128,72.0,partial,low_biceps,,passive,,139.0,04 2026-10-28 no name
+129,sess04,1,3,129,72.0,rep,form_flagged,53.0,shoulder|momentum|drop,too fast,131.3,04 2026-10-28 no name
+130,sess04,1,3,130,72.0,rep,form_flagged,55.0,shoulder|momentum|drop,ok,124.0,04 2026-10-28 no name
+131,sess04,1,3,131,72.0,rep,form_flagged,53.0,shoulder|momentum|drop,too fast,122.5,04 2026-10-28 no name
+132,sess04,1,3,132,72.0,rep,form_flagged,49.0,shoulder|momentum|drop,too fast,125.7,04 2026-10-28 no name
+133,sess04,1,3,133,72.0,rep,form_flagged,51.0,shoulder|momentum|drop,too fast,127.0,04 2026-10-28 no name
+134,sess05,1,0,134,62.0,partial,partial_range,,needed,,51.0,05 2026-10-28 final pre demo
+135,sess05,1,1,135,62.0,rep,clean,92.0,,ok,52.5,05 2026-10-28 final pre demo
+136,sess05,1,1,136,62.0,rep,clean,91.0,,ok,51.6,05 2026-10-28 final pre demo
+137,sess05,1,1,137,62.0,rep,clean,90.0,,ok,50.5,05 2026-10-28 final pre demo
+138,sess05,1,0,138,62.0,partial,low_biceps,,passive,,53.0,05 2026-10-28 final pre demo
+139,sess05,1,0,139,62.0,partial,partial_range,,needed,,48.0,05 2026-10-28 final pre demo
+140,sess05,1,0,140,62.0,partial,partial_range,,needed,,32.0,05 2026-10-28 final pre demo
+141,sess05,1,1,141,62.0,rep,clean,87.0,,slow,49.6,05 2026-10-28 final pre demo
+142,sess05,1,0,142,62.0,partial,low_biceps,,passive,,56.0,05 2026-10-28 final pre demo
+143,sess05,1,1,143,62.0,rep,clean,100.0,,ok,59.4,05 2026-10-28 final pre demo
+144,sess05,1,1,144,62.0,rep,clean,95.0,,ok,51.7,05 2026-10-28 final pre demo
+145,sess05,1,1,145,62.0,rep,clean,96.0,,ok,53.2,05 2026-10-28 final pre demo
+146,sess05,1,1,146,62.0,rep,clean,97.0,,ok,53.6,05 2026-10-28 final pre demo
+147,sess05,1,1,147,62.0,rep,clean,97.0,,ok,53.8,05 2026-10-28 final pre demo
+148,sess05,1,1,148,62.0,rep,clean,98.0,,ok,55.0,05 2026-10-28 final pre demo
+149,sess05,1,1,149,62.0,rep,clean,91.0,,slow,53.2,05 2026-10-28 final pre demo
+150,sess05,1,2,150,62.0,rep,clean,100.0,,ok,61.2,05 2026-10-28 final pre demo
+151,sess05,1,0,151,62.0,partial,low_biceps,,passive,,61.0,05 2026-10-28 final pre demo
+152,sess05,1,0,152,62.0,partial,low_biceps,,passive,,63.0,05 2026-10-28 final pre demo
+153,sess05,1,2,153,62.0,rep,clean,97.0,,ok,54.4,05 2026-10-28 final pre demo
+154,sess05,1,2,154,62.0,rep,clean,100.0,,ok,58.1,05 2026-10-28 final pre demo
+155,sess05,1,2,155,62.0,rep,clean,100.0,,ok,59.3,05 2026-10-28 final pre demo
+156,sess05,1,2,156,62.0,rep,clean,94.0,,ok,50.1,05 2026-10-28 final pre demo
+157,sess05,1,2,157,62.0,rep,clean,100.0,,ok,60.0,05 2026-10-28 final pre demo
+158,sess05,1,2,158,62.0,rep,clean,100.0,,ok,62.6,05 2026-10-28 final pre demo
+159,sess05,1,2,159,62.0,rep,clean,100.0,,ok,58.9,05 2026-10-28 final pre demo
+160,sess05,1,2,160,62.0,rep,clean,100.0,,ok,58.4,05 2026-10-28 final pre demo
+161,sess05,1,2,161,62.0,rep,clean,100.0,,ok,64.4,05 2026-10-28 final pre demo
+162,sess05,1,0,162,62.0,partial,low_biceps,,passive,,54.0,05 2026-10-28 final pre demo
+163,sess05,1,3,163,62.0,rep,clean,100.0,,ok,71.8,05 2026-10-28 final pre demo
+164,sess05,1,3,164,62.0,rep,clean,100.0,,ok,71.5,05 2026-10-28 final pre demo
+165,sess05,1,3,165,62.0,rep,clean,100.0,,ok,67.4,05 2026-10-28 final pre demo
+166,sess05,1,3,166,62.0,rep,clean,100.0,,ok,64.1,05 2026-10-28 final pre demo
+167,sess05,1,0,167,62.0,partial,low_biceps,,passive,,64.0,05 2026-10-28 final pre demo
+168,sess05,1,3,168,62.0,rep,clean,100.0,,ok,66.7,05 2026-10-28 final pre demo
+169,sess05,1,0,169,62.0,partial,low_biceps,,passive,,59.0,05 2026-10-28 final pre demo
+170,sess05,1,3,170,62.0,rep,clean,100.0,,ok,62.9,05 2026-10-28 final pre demo
+171,sess05,1,0,171,62.0,partial,low_biceps,,passive,,57.0,05 2026-10-28 final pre demo
+172,sess05,1,0,172,62.0,partial,low_biceps,,passive,,67.0,05 2026-10-28 final pre demo
+173,sess05,1,0,173,62.0,partial,low_biceps,,passive,,50.0,05 2026-10-28 final pre demo
+174,sess05,1,0,174,62.0,partial,partial_range,,needed,,44.0,05 2026-10-28 final pre demo
+175,sess05,1,0,175,62.0,partial,low_biceps,,passive,,58.0,05 2026-10-28 final pre demo
+176,sess05,1,0,176,62.0,partial,low_biceps,,passive,,65.0,05 2026-10-28 final pre demo
+177,sess05,1,3,177,62.0,rep,clean,96.0,,slow,60.1,05 2026-10-28 final pre demo
+178,sess05,1,0,178,62.0,partial,low_biceps,,passive,,61.0,05 2026-10-28 final pre demo
+179,sess05,1,0,179,62.0,partial,low_biceps,,passive,,59.0,05 2026-10-28 final pre demo
+180,sess05,1,0,180,62.0,partial,low_biceps,,passive,,71.0,05 2026-10-28 final pre demo
+181,sess05,1,0,181,62.0,partial,low_biceps,,passive,,63.0,05 2026-10-28 final pre demo
+182,sess05,1,3,182,62.0,rep,clean,95.0,,ok,51.6,05 2026-10-28 final pre demo
+183,sess05,1,3,183,62.0,rep,clean,100.0,,ok,61.3,05 2026-10-28 final pre demo
+184,sess05,1,3,184,62.0,rep,clean,91.0,,ok,47.6,05 2026-10-28 final pre demo
+185,sess06,1,1,185,57.0,rep,clean,90.0,,ok,45.5,06 2026-10-28 pre final2
+186,sess06,1,0,186,57.0,partial,partial_range,,needed,,33.0,06 2026-10-28 pre final2
+187,sess06,1,1,187,57.0,rep,clean,92.0,,ok,47.7,06 2026-10-28 pre final2
+188,sess06,1,1,188,57.0,rep,clean,93.0,,ok,49.6,06 2026-10-28 pre final2
+189,sess06,1,1,189,57.0,rep,clean,96.0,,ok,52.4,06 2026-10-28 pre final2
+190,sess06,1,1,190,57.0,rep,clean,95.0,,ok,51.1,06 2026-10-28 pre final2
+191,sess06,1,1,191,57.0,rep,clean,99.0,,ok,56.4,06 2026-10-28 pre final2
+192,sess06,1,1,192,57.0,rep,clean,95.0,,ok,51.3,06 2026-10-28 pre final2
+193,sess06,1,1,193,57.0,rep,clean,90.0,,ok,46.3,06 2026-10-28 pre final2
+194,sess06,1,1,194,57.0,rep,clean,93.0,,ok,49.2,06 2026-10-28 pre final2
+195,sess06,1,1,195,57.0,rep,clean,94.0,,ok,49.9,06 2026-10-28 pre final2
+196,sess06,1,2,196,57.0,rep,clean,100.0,,ok,58.1,06 2026-10-28 pre final2
+197,sess06,1,2,197,57.0,rep,clean,100.0,,ok,58.7,06 2026-10-28 pre final2
+198,sess06,1,2,198,57.0,rep,clean,96.0,,ok,52.9,06 2026-10-28 pre final2
+199,sess06,1,2,199,57.0,rep,clean,93.0,,ok,49.2,06 2026-10-28 pre final2
+200,sess06,1,2,200,57.0,rep,clean,94.0,,ok,51.0,06 2026-10-28 pre final2
+201,sess06,1,2,201,57.0,rep,clean,93.0,,ok,49.0,06 2026-10-28 pre final2
+202,sess06,1,2,202,57.0,rep,clean,93.0,,ok,49.1,06 2026-10-28 pre final2
+203,sess06,1,2,203,57.0,rep,clean,100.0,,ok,63.4,06 2026-10-28 pre final2
+204,sess06,1,2,204,57.0,rep,clean,90.0,,ok,45.8,06 2026-10-28 pre final2
+205,sess06,1,2,205,57.0,rep,clean,97.0,,ok,53.7,06 2026-10-28 pre final2
+206,sess06,1,3,206,57.0,rep,clean,94.0,,ok,50.8,06 2026-10-28 pre final2
+207,sess06,1,3,207,57.0,rep,clean,92.0,,ok,47.8,06 2026-10-28 pre final2
+208,sess06,1,3,208,57.0,rep,clean,96.0,,ok,52.2,06 2026-10-28 pre final2
+209,sess06,1,3,209,57.0,rep,clean,91.0,,ok,47.4,06 2026-10-28 pre final2
+210,sess06,1,0,210,57.0,partial,partial_range,,needed,,29.0,06 2026-10-28 pre final2
+211,sess06,1,3,211,57.0,rep,clean,94.0,,ok,51.0,06 2026-10-28 pre final2
+212,sess06,1,3,212,57.0,rep,clean,97.0,,ok,53.5,06 2026-10-28 pre final2
+213,sess06,1,3,213,57.0,rep,clean,100.0,,ok,58.7,06 2026-10-28 pre final2
+214,sess06,1,3,214,57.0,rep,clean,98.0,,ok,55.4,06 2026-10-28 pre final2
+215,sess06,1,3,215,57.0,rep,clean,100.0,,ok,62.5,06 2026-10-28 pre final2
+216,sess06,1,3,216,57.0,rep,clean,95.0,,ok,51.2,06 2026-10-28 pre final2
+217,sess07,1,1,217,85.0,rep,form_flagged,43.0,shoulder|momentum|drop,too fast,106.6,07 2026-10-29 demo only one rep
+218,sess07,1,1,218,85.0,rep,form_flagged,65.0,shoulder|momentum,ok,107.7,07 2026-10-29 demo only one rep
+219,sess07,1,1,219,85.0,rep,form_flagged,65.0,shoulder|momentum,ok,106.5,07 2026-10-29 demo only one rep
+220,sess07,1,1,220,85.0,rep,form_flagged,65.0,shoulder|momentum,ok,109.7,07 2026-10-29 demo only one rep
+221,sess07,1,1,221,85.0,rep,form_flagged,65.0,shoulder|momentum,ok,100.3,07 2026-10-29 demo only one rep
+222,sess07,1,1,222,85.0,rep,form_flagged,65.0,shoulder|momentum,ok,108.5,07 2026-10-29 demo only one rep
+223,sess07,1,1,223,85.0,rep,form_flagged,65.0,shoulder|momentum,ok,101.5,07 2026-10-29 demo only one rep
+224,sess07,1,1,224,85.0,rep,form_flagged,65.0,shoulder|momentum,ok,111.1,07 2026-10-29 demo only one rep
+225,sess07,1,1,225,85.0,rep,form_flagged,65.0,shoulder|momentum,ok,104.7,07 2026-10-29 demo only one rep
+226,sess07,1,1,226,85.0,rep,form_flagged,65.0,shoulder|momentum,ok,111.2,07 2026-10-29 demo only one rep
+227,sess08,1,1,227,110.0,rep,clean,100.0,,ok,113.4,08 2026-11-03 demo file
+228,sess08,1,1,228,110.0,rep,clean,100.0,,ok,117.5,08 2026-11-03 demo file
+229,sess08,1,1,229,110.0,rep,clean,100.0,,ok,117.5,08 2026-11-03 demo file
+230,sess08,1,1,230,110.0,rep,form_flagged,80.0,shoulder,ok,114.6,08 2026-11-03 demo file
+231,sess08,1,1,231,110.0,rep,clean,100.0,,ok,116.0,08 2026-11-03 demo file
+232,sess08,1,1,232,110.0,rep,clean,100.0,,ok,113.1,08 2026-11-03 demo file
+233,sess08,1,0,233,110.0,partial,partial_range,,needed,,73.0,08 2026-11-03 demo file
+234,sess08,1,1,234,110.0,rep,clean,100.0,,ok,116.1,08 2026-11-03 demo file
+235,sess08,1,1,235,110.0,rep,clean,100.0,,ok,119.0,08 2026-11-03 demo file
+236,sess08,1,1,236,110.0,rep,clean,100.0,,ok,118.9,08 2026-11-03 demo file
+237,sess08,1,1,237,110.0,rep,clean,100.0,,ok,118.1,08 2026-11-03 demo file
+238,sess08,1,2,238,110.0,rep,clean,100.0,,ok,113.8,08 2026-11-03 demo file
+239,sess08,1,2,239,110.0,rep,clean,100.0,,ok,114.0,08 2026-11-03 demo file
+240,sess08,1,2,240,110.0,rep,form_flagged,90.0,drop,ok,120.0,08 2026-11-03 demo file
+241,sess08,1,2,241,110.0,rep,clean,100.0,,ok,119.5,08 2026-11-03 demo file
+242,sess08,1,2,242,110.0,rep,clean,100.0,,ok,114.5,08 2026-11-03 demo file
+243,sess08,1,0,243,110.0,partial,low_biceps,,passive,,111.0,08 2026-11-03 demo file
+244,sess08,1,2,244,110.0,rep,clean,100.0,,ok,120.1,08 2026-11-03 demo file
+245,sess08,1,2,245,110.0,rep,clean,100.0,,ok,116.1,08 2026-11-03 demo file
+246,sess08,1,2,246,110.0,rep,form_flagged,85.0,momentum,ok,119.6,08 2026-11-03 demo file
+247,sess08,1,2,247,110.0,rep,clean,100.0,,ok,117.7,08 2026-11-03 demo file
+248,sess08,1,2,248,110.0,rep,clean,100.0,,ok,114.1,08 2026-11-03 demo file
+249,sess08,1,3,249,110.0,rep,clean,100.0,,ok,112.6,08 2026-11-03 demo file
+250,sess08,1,3,250,110.0,rep,clean,100.0,,ok,115.5,08 2026-11-03 demo file
+251,sess08,1,3,251,110.0,rep,clean,100.0,,ok,115.3,08 2026-11-03 demo file
+252,sess08,1,3,252,110.0,rep,clean,99.0,,ok,109.5,08 2026-11-03 demo file
+253,sess08,1,3,253,110.0,rep,clean,100.0,,ok,113.8,08 2026-11-03 demo file
+254,sess08,1,3,254,110.0,rep,clean,100.0,,ok,114.1,08 2026-11-03 demo file
+255,sess08,1,3,255,110.0,rep,clean,90.0,,ok,88.5,08 2026-11-03 demo file
+256,sess08,1,3,256,110.0,rep,clean,91.0,,ok,91.7,08 2026-11-03 demo file
+257,sess10,1,1,257,90.0,rep,clean,100.0,,ok,117.8,10 2026-11-24 firmware6_new test_perf
+258,sess10,1,1,258,90.0,rep,clean,100.0,,ok,123.2,10 2026-11-24 firmware6_new test_perf
+259,sess10,1,1,259,90.0,rep,clean,100.0,,ok,116.1,10 2026-11-24 firmware6_new test_perf
+260,sess10,1,1,260,90.0,rep,clean,100.0,,ok,113.6,10 2026-11-24 firmware6_new test_perf
+261,sess10,1,1,261,90.0,rep,clean,100.0,,ok,120.8,10 2026-11-24 firmware6_new test_perf
+262,sess10,1,0,262,90.0,partial,partial_range,,needed,,119.0,10 2026-11-24 firmware6_new test_perf
+263,sess10,1,1,263,90.0,rep,clean,100.0,,ok,97.9,10 2026-11-24 firmware6_new test_perf
+264,sess10,1,1,264,90.0,rep,clean,100.0,,ok,116.0,10 2026-11-24 firmware6_new test_perf
+265,sess10,1,1,265,90.0,rep,clean,100.0,,ok,117.7,10 2026-11-24 firmware6_new test_perf
+266,sess10,1,1,266,90.0,rep,clean,100.0,,ok,126.4,10 2026-11-24 firmware6_new test_perf
+267,sess10,1,1,267,90.0,rep,clean,100.0,,ok,125.3,10 2026-11-24 firmware6_new test_perf
+268,sess10,1,2,268,90.0,rep,form_flagged,65.0,shoulder|momentum,ok,113.3,10 2026-11-24 firmware6_new test_perf
+269,sess10,1,2,269,90.0,rep,clean,100.0,,ok,122.8,10 2026-11-24 firmware6_new test_perf
+270,sess10,1,2,270,90.0,rep,clean,100.0,,ok,123.9,10 2026-11-24 firmware6_new test_perf
+271,sess10,1,2,271,90.0,rep,clean,100.0,,ok,124.3,10 2026-11-24 firmware6_new test_perf
+272,sess10,1,2,272,90.0,rep,clean,100.0,,ok,120.2,10 2026-11-24 firmware6_new test_perf
+273,sess10,1,0,273,90.0,partial,partial_range,,needed,,118.0,10 2026-11-24 firmware6_new test_perf
+274,sess10,1,2,274,90.0,rep,clean,93.0,,ok,78.2,10 2026-11-24 firmware6_new test_perf
+275,sess10,1,3,275,90.0,rep,clean,100.0,,ok,122.2,10 2026-11-24 firmware6_new test_perf
+276,sess10,1,3,276,90.0,rep,form_flagged,62.0,momentum|drop,too fast,127.4,10 2026-11-24 firmware6_new test_perf
+277,sess10,1,3,277,90.0,rep,form_flagged,75.0,momentum|drop,ok,123.2,10 2026-11-24 firmware6_new test_perf
+278,sess10,1,3,278,90.0,rep,clean,100.0,,ok,92.2,10 2026-11-24 firmware6_new test_perf

@@ -126,6 +126,12 @@ final _setProgress = RegExp(r'^#\s*Set\s+(\d+):\s*(\d+)\s+of\s+(\d+)');
 final _carryOn = RegExp(r'Carry on with set\s+(\d+):\s*(\d+)\s+of\s+(\d+)');
 final _params = RegExp(r'#\s*PARAMS\b.*?\bsets=(\d+)x(\d+)');
 
+/// The rest countdown: bare seconds, one a second, and "Ready! 10". Nothing
+/// else the sleeve prints is a bare number (calibration counts down inline,
+/// "in 5... 4..."), so one of these means a rest is running whatever else was
+/// missed.
+final _restCountdown = RegExp(r'^(?:Ready!\s*)?(\d{1,3})$');
+
 /// A counted rep this long after the rest began belongs to the next set. The
 /// rest is at least 5 s plus a 1.5 s buzz, and a rep event that merely raced
 /// its own set-complete line arrives within a few hundred milliseconds.
@@ -219,6 +225,21 @@ SetPosition applySleeveLine(SetPosition p, String line, DateTime now) {
       restSeconds: secs ?? p.restSeconds,
       restStartedAt: alreadyThisRest ? p.restStartedAt ?? now : now,
       confirmed: true,
+    );
+  }
+
+  final tick = _restCountdown.firstMatch(s);
+  if (tick != null) {
+    final left = int.parse(tick.group(1)!);
+    if (left < 1 || left > 900) return p;
+    // Re-anchor the rest so its end is known to the second, even when the
+    // set-complete event and line were both missed.
+    final started = now.subtract(Duration(
+        milliseconds: ((p.restSeconds ?? left) - left) * 1000 + 1500));
+    return p.copyWith(
+      resting: true,
+      restSeconds: p.restSeconds ?? left,
+      restStartedAt: p.resting ? p.restStartedAt ?? started : started,
     );
   }
 

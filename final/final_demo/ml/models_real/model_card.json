@@ -1,0 +1,67 @@
+{
+  "version": "real-0.1",
+  "trained_utc": "2026-12-06T15:21:27.719722+00:00",
+  "data_source": "recorded sessions (angle + EMG only)",
+  "n_reps": 185,
+  "n_subjects": 8,
+  "features": [
+    "peak_angle",
+    "rom_ratio",
+    "rest_angle",
+    "tempo_s",
+    "conc_s",
+    "ecc_s",
+    "conc_ecc_ratio",
+    "n_pushes",
+    "peak_vel",
+    "log_jerk",
+    "env_peak",
+    "env_mean_move",
+    "effort_per_deg",
+    "env_lead_s",
+    "env_conc_frac",
+    "env_vel_corr",
+    "act_frac"
+  ],
+  "classes": [
+    "clean",
+    "form_flagged",
+    "low_biceps",
+    "partial_range"
+  ],
+  "fs_hz": 50.0,
+  "metrics": {
+    "loso": {
+      "logistic_regression|angle+EMG": {
+        "macro_f1": 0.572,
+        "form_flagged_f1": 0.711,
+        "low_biceps_f1": 0.6
+      },
+      "logistic_regression|angle only": {
+        "macro_f1": 0.433,
+        "form_flagged_f1": 0.727,
+        "low_biceps_f1": 0.0
+      },
+      "logistic_regression|EMG only": {
+        "macro_f1": 0.472,
+        "form_flagged_f1": 0.537,
+        "low_biceps_f1": 0.759
+      },
+      "random_forest_small_mcu|angle+EMG": {
+        "macro_f1": 0.698,
+        "form_flagged_f1": 0.747,
+        "low_biceps_f1": 0.571
+      },
+      "random_forest_small_mcu|angle only": {
+        "macro_f1": 0.544,
+        "form_flagged_f1": 0.729,
+        "low_biceps_f1": 0.0
+      },
+      "random_forest_small_mcu|EMG only": {
+        "macro_f1": 0.48,
+        "form_flagged_f1": 0.538,
+        "low_biceps_f1": 0.677
+      }
+    }
+  }
+}

@@ -172,6 +172,24 @@ void main() {
     expect(newSessionPosition(p.copyWith(set: 3, done: true)).set, 1);
   });
 
+  test('the rest countdown alone is enough to see the rest', () {
+    // Both the set-complete event and its line were missed: the phone was on
+    // the survey, or the notification was dropped.
+    var p = _lines(start, ['Rep start! Set 1 of 3']);
+    p = _lines(p, ['47'], 40);
+    expect(p.resting, isTrue);
+    expect(p.set, 1);
+    expect(p.restEndsAt, isNotNull);
+    p = _lines(p, ['Ready! 10', '9'], 77);
+    expect(p.resting, isTrue);
+    p = _lines(p, ['Rep start! Set 2 of 3'], 87);
+    expect(p.set, 2);
+    expect(p.resting, isFalse);
+    // A countdown number after the session ended is ignored.
+    final done = applySetComplete(p, stopped: true, now: _at(90));
+    expect(_lines(done, ['12'], 91).resting, isFalse);
+  });
+
   test('# PARAMS updates the set count only', () {
     final p = _lines(start.copyWith(set: 2), [
       '# PARAMS target=95 peak=0.80 start=15 hyst=5 tempo=3.0-8.0 muscle=10 '
@@ -204,7 +222,7 @@ void main() {
       '# REP 3  peak=98.0 deg  duration=6.0 s  rom=100  tempo=100 (ok)  '
           'score=96  biceps=84%',
       '#   [FT1] vs your first reps: range 100%, effort 100%, time 100%',
-      '42',
+      '>> Step 1 of 3: rest your arm in 5... 4... 3...',
       '',
     ]) {
       expect(identical(applySleeveLine(p, l, _at(5)), p), isTrue, reason: l);
